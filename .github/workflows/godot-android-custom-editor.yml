@@ -72,9 +72,10 @@ jobs:
           curl -fL --retry 3 --retry-all-errors \
             -o "$RUNNER_TEMP/godot-swappy.zip" \
             "https://github.com/godotengine/godot-swappy/releases/download/from-source-2025-01-31/godot-swappy.zip"
-          unzip -q "$RUNNER_TEMP/godot-swappy.zip" \
-            'arm64-v8a/libswappy_static.a' -d "$SWAPPY_DIR"
-          test -s "$SWAPPY_DIR/arm64-v8a/libswappy_static.a"
+          unzip -q "$RUNNER_TEMP/godot-swappy.zip" -d "$SWAPPY_DIR"
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            test -s "$SWAPPY_DIR/$abi/libswappy_static.a"
+          done
 
       - name: Inspect Android build prerequisites
         run: |
