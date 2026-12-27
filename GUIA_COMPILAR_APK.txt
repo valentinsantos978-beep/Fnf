@@ -11,13 +11,15 @@ VM; não há compilação nativa de C/C++ nem runtime Lua completo no addon.
 O editor Android personalizado está configurado para empacotar runtimes
 nativos separados de Lua e Python, cuja execução no aparelho precisa ser confirmada.
 
-O workflow .github/workflows/android-apk.yml foi atualizado para Godot 4.7.2,
-mas ainda não foi executado depois dessa alteração. Os builds e runs listados
-abaixo são históricos de versões anteriores, não a validação do APK v3 4.7.2.
+Os workflows .github/workflows/android-apk.yml e
+godot-android-custom-editor.yml foram atualizados para Godot 4.7.2 e executados
+no Actions. Os builds e runs antigos listados abaixo são histórico; o APK v3 do
+editor está publicado, mas a instalação e o teste interativo no aparelho
+continuam pendentes.
 
 Os comandos abaixo são um roteiro para uma máquina com editor, templates, JDK e
 Android SDK configurados. Os comandos locais não foram executados neste
-workspace; o build pelo Actions será a via de validação do APK novo.
+workspace; o Actions valida compilação e assinatura, não a execução interativa.
 
 
 ================================================================================
@@ -28,7 +30,8 @@ workspace; o build pelo Actions será a via de validação do APK novo.
 
 Use o executavel do EDITOR Godot 4, não apenas o executavel de tempo de execução.
 O arquivo project.godot declara config/features com "4.7" e "GL Compatibility".
-O workflow usa Godot 4.7.2-stable; a execução desse build ainda está pendente.
+O workflow usa Godot 4.7.2-stable; o download e o smoke test do executável foram
+executados no Actions. A instalação local deste guia não foi feita no workspace.
 Use uma versão compatível com esse projeto; se o editor informar incompatibilidade,
 siga a versão solicitada por ele.
 
@@ -310,11 +313,13 @@ STATUS NESTE WORKSPACE
 
 - Addon GDScript e referência Python: pt/en/py/js preservados; c/cpp/lua são
   dialetos didáticos com tradução para a VM, não scripting nativo completo.
-- Referência Python e smoke test GDScript no Godot: históricos de versões
-  anteriores; o build 4.7.2 ainda precisa ser executado.
-- APK v3 do editor personalizado 4.7.2: ainda não publicado nem testado em
-  dispositivo. A run v2 52173980735 e o artefato v2 são histórico do Godot 4.8,
-  não o APK novo.
+- Referência Python: 84/0 e 14/0 neste workspace; smoke test GDScript 4.7.2:
+  executado pelo workflow Android com 17 verificações.
+- APK v3 do editor personalizado 4.7.2: publicado na release
+  `core-six-android-editor-v3`; build, assinatura, arquitetura e símbolos foram
+  verificados no Actions. A instalação e o teste interativo no dispositivo
+  continuam pendentes. A run v2 52173980735 e o artefato v2 são histórico do
+  Godot 4.8, não o APK novo.
 - Histórico do demo Android: run 52154238482, artefato
   simple-langs-android-debug ID 17993932430, smoke test de 17 verificações e
   assinatura verificada na versão anterior. SHA-256 registrado:

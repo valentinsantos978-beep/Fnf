@@ -66,7 +66,7 @@ O workflow
 [`.github/workflows/godot-android-custom-editor.yml`](.github/workflows/godot-android-custom-editor.yml)
 está configurado para compilar a tag `4.7.2-stable` e publicar o APK
 `Godot-core-six-android-editor-v3.apk` na release
-`core-six-android-editor-v3`. O APK v3 terá:
+`core-six-android-editor-v3`. O APK v3 inclui:
 
 - layout touch em paisagem, com escala automática limitada e painel adicional
   de modificadores desligado por padrão;
@@ -75,9 +75,10 @@ está configurado para compilar a tag `4.7.2-stable` e publicar o APK
 - runtimes Lua/Python nativos para arm64, com verificação estática de
   arquitetura e símbolos no build.
 
-O APK v3 ainda não foi publicado nem testado em aparelho. A compilação e a
-assinatura não serão tratadas como prova de execução interativa; após a entrega,
-o usuário deve testar a interface e informar qualquer erro com o logcat.
+O APK v3 está publicado na release `core-six-android-editor-v3`. O build no
+GitHub Actions verifica compilação, assinatura, arquitetura e símbolos; isso não
+é prova de execução interativa. [Baixe o APK v3](https://github.com/valentinsantos978-beep/Fnf/releases/download/core-six-android-editor-v3/Godot-core-six-android-editor-v3.apk)
+e teste-o em um dispositivo Android arm64, informando qualquer erro com o logcat.
 
 O workflow [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml)
 gera também o APK de debug da demonstração com Godot 4.7.2, JDK 17 e Android

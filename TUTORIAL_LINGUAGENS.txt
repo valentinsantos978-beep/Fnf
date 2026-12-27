@@ -880,11 +880,11 @@ e os recursos do addon correspondente no projeto exportado.
 
 Validacao
 
-O workflow esta configurado para compilar o APK e verificar assinatura,
-arquitetura AArch64, assets e simbolos das extensoes; o build 4.7.2 ainda nao
-foi executado. Isso nao equivale a teste interativo no celular. Apos a entrega,
-Lua nativo, Python nativo e o layout touch precisam ser confirmados no aparelho. Em caso de erro,
-envie a mensagem do logcat e o modelo do dispositivo.
+O workflow compila o editor 4.7.2 e verifica assinatura, arquitetura AArch64,
+assets e simbolos das extensoes. Isso nao equivale a teste interativo no
+celular. Apos a publicacao, Lua nativo, Python nativo e o layout touch precisam
+ser confirmados no aparelho. Em caso de erro, envie a mensagem do logcat e o
+modelo do dispositivo.
 
 ================================================================================
 FIM DA REFERENCIA DAS LINGUAGENS

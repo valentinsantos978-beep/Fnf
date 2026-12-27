@@ -298,11 +298,11 @@ Interface touch:
 7. STATUS DE VALIDACAO E SOLUCAO DE PROBLEMAS
 ================================================================================
 
-O workflow foi configurado para verificar compilacao, assinatura do APK e
+O workflow compila o editor 4.7.2 e verifica assinatura, arquitetura e
 arquivos nativos no GitHub Actions. Isso NAO equivale a teste interativo no
-celular; o build 4.7.2 ainda precisa ser executado. Lua nativo, Python nativo e o layout touch ainda precisam do seu
-feedback no aparelho; se aparecer um erro, envie a mensagem do logcat e o modelo
-do aparelho.
+celular. Lua nativo, Python nativo e o layout touch ainda precisam ser
+confirmados no aparelho; se aparecer um erro, envie a mensagem do logcat e o
+modelo do aparelho.
 
 Se o editor abrir em retrato, reinicie o APK e verifique se o aparelho permite
 orientacao. Se um runtime nativo nao aparecer em Attach Script, reinicie o editor

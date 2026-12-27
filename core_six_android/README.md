@@ -44,10 +44,12 @@ estáticas não substituem um teste interativo no aparelho.
 
 ## Entrega e teste no aparelho
 
-O APK v3 ainda não foi publicado nem testado neste workspace. A run v2
-`52173980735` é histórico do editor Godot 4.8 e não representa o APK novo.
+O APK v3 está publicado na release `core-six-android-editor-v3`; o build no
+Actions verifica assinatura, arquitetura e símbolos. A run v2 `52173980735`
+é histórico do editor Godot 4.8 e não representa o APK novo. A instalação e o
+teste interativo no dispositivo continuam pendentes.
 
-Depois de publicar o v3, instale-o em um dispositivo Android arm64 e verifique:
+Para testar o v3, instale-o em um dispositivo Android arm64 e verifique:
 
 1. abertura do Project Manager sem elementos cortados e alternância entre os
    paineis touch;
