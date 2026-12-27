@@ -2,8 +2,8 @@ class_name SimpleLangCore
 extends RefCounted
 
 const DidacticTranslator = preload("res://addons/simple_langs/translator.gd")
-## Nucleo do interpretador de Portugol Game (.pgf), EasyScript (.es),
-## MiniPython (.mip) e MiniJavaScript (.mjs).
+## Nucleo do interpretador dos dialetos pt/en/py/js e dos dialetos didacticos
+## C/C++/Lua, traduzidos para a sintaxe canonica pelo translator.gd.
 ##
 ## O nucleo faz tres coisas:
 ##   1. Converte o texto do script em uma arvore de instrucoes (parse).

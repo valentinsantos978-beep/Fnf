@@ -7,7 +7,8 @@ extends Node
 ##
 ## Como usar:
 ##   1. Adicione este no como filho do no que deve ser controlado (ex.: seu personagem).
-##   2. Em "Source File", escolha .pgf, .es, .mip ou .mjs (ou use "Script Text").
+##   2. Em "Source File", escolha .pgf, .es, .mip, .mjs, .c, .cpp ou .lua
+##      (ou use "Script Text" e selecione o Dialect Id).
 ##   3. O no alvo padrao e o pai (target_path = ".."), mas pode ser qualquer NodePath.
 ##
 ## O script roda "ao iniciar" assim que a cena comeca e "a cada frame" em _process.

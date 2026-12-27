@@ -91,9 +91,13 @@ artefato se chama `simple-langs-android-debug` e contém
 `SimpleLangsDemo-debug.apk`, com assinatura verificada pelo `apksigner`. Na página
 **Actions > Android APK**, baixe o artefato `simple-langs-android-debug`.
 
-A exportação pelo Actions foi concluída com sucesso. O APK ainda não foi instalado
-ou testado em um dispositivo Android; consulte o guia completo para compilar
-localmente, configurar SDK/NDK e usar `adb`.
+A run `52154238482` conclusionou com sucesso: o smoke test do Godot passou com
+17 verificacoes, a exportacao foi concluida e o `apksigner` validou a assinatura.
+O artefato remoto e `17993932430`; o APK interno tem 28.151.270 bytes e SHA-256
+`865fa361ad7f5ba9c226149ad8c401880dc7c8afa3ecb78ba99add1aec5fca8c`.
+O APK ainda nao foi baixado localmente nem instalado/testado em um dispositivo
+Android; consulte o guia completo para compilar localmente, configurar SDK/NDK e
+usar `adb`.
 
 ## Módulo nativo opcional
 
