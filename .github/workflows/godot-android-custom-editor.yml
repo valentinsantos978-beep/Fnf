@@ -77,7 +77,17 @@ jobs:
             --pattern godot-swappy.zip --dir "$RUNNER_TEMP"
           echo "::warning::Swappy archive entries: $(zipinfo -1 "$SWAPPY_ZIP" | tr '\n' ' ')"
           unzip -t "$SWAPPY_ZIP"
-          unzip -q "$SWAPPY_ZIP" -d "$SWAPPY_DIR"
+          set +e
+          unzip -q "$SWAPPY_ZIP" -d "$SWAPPY_DIR" > "$RUNNER_TEMP/swappy-unzip.log" 2>&1
+          unzip_status=$?
+          set -e
+          while IFS= read -r line; do
+            echo "::warning::Swappy unzip: $line"
+          done < "$RUNNER_TEMP/swappy-unzip.log"
+          if [ "$unzip_status" -gt 1 ]; then
+            echo "::error::unzip failed with exit code $unzip_status"
+            exit "$unzip_status"
+          fi
           for abi in arm64-v8a armeabi-v7a x86 x86_64; do
             test -s "$SWAPPY_DIR/$abi/libswappy_static.a"
           done
