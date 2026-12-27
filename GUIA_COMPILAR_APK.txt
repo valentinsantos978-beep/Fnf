@@ -1,0 +1,314 @@
+================================================================================
+GUIA PARA EXPORTAR O SIMPLE LANGS PARA ANDROID (APK)
+================================================================================
+
+RESUMO E STATUS
+
+O projeto pode ser exportado para Android em um ambiente Godot configurado. O
+addon usa GDScript e não exige recompilar o motor para executar as quatro
+linguagens.
+
+Neste workspace NÃO foi gerado um APK. Também não há um teste de integração no
+motor Godot nem um teste em dispositivo Android concluído. O clone em Godot/ é
+apenas código-fonte local; não fornece, por si só, templates de exportação ou uma
+conjunto de ferramentas Android pronta.
+
+Os comandos abaixo são um roteiro para uma máquina com editor, templates, JDK e
+Android SDK configurados. Não execute-os como se já tivessem sido validados aqui.
+
+
+================================================================================
+1. REQUISITOS
+================================================================================
+
+1.1 Editor Godot compatível
+
+Use o executavel do EDITOR Godot 4, não apenas o executavel de tempo de execução.
+O arquivo project.godot declara config/features com "4.9" e "GL Compatibility".
+Use uma versão compatível com esse projeto; se o editor informar incompatibilidade,
+siga a versão solicitada por ele. Não foi testado aqui qual versão abriu esta cena.
+
+O editor precisa oferecer os comandos --import, --export-debug e --export-release.
+Os templates de exportação devem ser da mesma versão do editor.
+
+1.2 Templates Android
+
+Instale os templates pelo editor em:
+
+    Editor > Manage Export Templates > Download & Install
+
+Para exportação com templates prontos, o exportador procura android_debug.apk e
+android_release.apk. Se Use Gradle Build estiver ativado, também será necessário
+android_source.zip, salvo se um template de origem personalizado for informado.
+
+1.3 JDK
+
+O código Android do clone consultado referencia Java 17 para builds Gradle
+(JavaVersion.VERSION_17). Instale um JDK compatível com o editor e configure o
+caminho solicitado em Editor Settings > Export > Android.
+
+No Ubuntu/Debian, um exemplo é:
+
+    sudo apt update
+    sudo apt install -y openjdk-17-jdk
+    java -version
+
+1.4 Android SDK
+
+Instale Android Command-line Tools e os pacotes exigidos pelo seu editor. No
+clone local, o gerenciador de SDK referencia estes pacotes como exemplo:
+
+    platform-tools
+    build-tools;36.1.0
+    platforms;android-36
+    cmdline-tools;latest
+
+As versões podem mudar entre releases do Godot. Confirme no editor qual versão
+deseja usar; não trate estes números como requisitos universais.
+
+Configure em Editor Settings > Export > Android:
+
+    export/android/android_sdk_path = caminho do Android SDK
+    export/android/java_sdk_path    = caminho do JDK
+
+Estes nomes de configuração foram verificados no código-fonte local. O SDK precisa
+conter platform-tools/adb e o apksigner exigido pelo exportador.
+
+1.5 NDK e CMake - somente para builds nativos
+
+Para a exportação comum com templates prontos e somente o addon GDScript, o NDK
+não é necessário. NDK e CMake podem ser necessários para compilar o motor Godot
+para Android, plugins nativos ou configurações especiais de Gradle. O clone local
+referencia, como exemplo, NDK 29.0.14206865 e CMake 3.22.1; confirme as versões
+exigidas pelo seu editor.
+
+Não é necessário compilar o motor apenas para usar addons/simple_langs/.
+
+1.6 Dispositivo ou emulador
+
+Para instalar e testar, use adb com um dispositivo conectado e depuração USB
+habilitada, ou use um emulador Android configurado.
+
+
+================================================================================
+2. EXEMPLO DE CONFIGURAÇÃO DO SDK EM LINUX
+================================================================================
+
+Os caminhos e versões abaixo são exemplos. Adapte-os ao seu sistema e ao editor.
+
+    export ANDROID_HOME="$HOME/Android/Sdk"
+    export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+
+Depois de extrair os Command-line Tools em cmdline-tools/latest:
+
+    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
+    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+        "platform-tools" \
+        "build-tools;36.1.0" \
+        "platforms;android-36"
+
+Se o editor pedir outras versões, instale as versões informadas por ele. Configure
+o mesmo ANDROID_HOME em Editor Settings > Export > Android e informe também o JDK.
+As variáveis de ambiente facilitam os comandos; os caminhos no editor continuam
+importantes para a exportação.
+
+
+================================================================================
+3. PASSOS ANTES DA EXPORTACAO
+================================================================================
+
+1. Abra a raiz deste repositório no editor. project.godot é o arquivo do projeto e
+   main.tscn é a cena principal.
+2. Aguarde a importação dos recursos. Os scripts GDScript do addon e as cenas
+   precisam ser importados antes da exportação.
+3. Confirme que o renderizador mobile está em gl_compatibility. A demonstração já
+   declara GL Compatibility.
+4. Em Project Settings > Rendering > Textures > VRAM Compression, habilite
+   Import ETC2 ASTC quando o exportador solicitar isso. O exportador Android pode
+   recusar a exportação sem essa opção.
+5. Abra Project > Export e adicione um preset Android. Para usar os comandos da
+   seção 5, chame o preset de Android.
+6. Configure um nome único de pacote válido, por exemplo
+   com.example.simplelangs. O formato é de domínio reverso; alterar esse identificador
+   muda a identidade do aplicativo.
+7. Configure o keystore de debug solicitado pelo editor para testes. Para
+   distribuição, configure seu próprio keystore de release e guarde uma cópia de
+   segurança. Não compartilhe senhas ou keystores privados.
+
+ARQUIVOS COM EXTENSÕES PERSONALIZADAS
+
+O SimpleScript lê .pgf, .es, .mip e .mjs com FileAccess em tempo de execução. Esses
+arquivos não são importados automaticamente como cenas ou imagens.
+
+Na aba Resources do preset Android, em Filters to export non-resource
+files/folders, adicione:
+
+    *.pgf,*.es,*.mip,*.mjs
+
+Como alternativa, use Script Text dentro da cena. Nesse caso o conteúdo fica
+serializado no recurso da cena e não depende desses arquivos avulsos. Os
+arquivos de som, animação e outras cenas usadas por res:// também precisam ser
+importados e incluídos na exportação.
+
+
+================================================================================
+4. EXPORTANDO PELA INTERFACE
+================================================================================
+
+1. Abra Project > Export.
+2. Selecione o preset Android.
+3. Revise Package, Version, Architectures, Keystore e os filtros de arquivos.
+4. Para um teste inicial, escolha a exportação de debug.
+5. Para uma versão de release, escolha a opção release e configure a assinatura.
+6. Informe um arquivo .apk como destino, por exemplo:
+
+    build/SimpleLangsDemo.apk
+
+O Godot monta o projeto, empacota os recursos e gera o APK. Se Use Gradle Build
+estiver ativado, o editor também executará o build Gradle e poderá baixar
+dependências na primeira vez.
+
+
+================================================================================
+5. EXPORTANDO POR COMANDO EM UM AMBIENTE CONFIGURADO
+================================================================================
+
+Crie o preset Android uma vez pela interface e depois use o nome exato do preset.
+Os comandos abaixo assumem que ele se chama Android.
+
+    cd /caminho/do/projeto
+    mkdir -p build
+
+    export GODOT_BIN=/caminho/do/godot
+    export JAVA_HOME=/caminho/do/jdk17
+    export ANDROID_HOME="$HOME/Android/Sdk"
+    export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
+
+Importe os recursos:
+
+    "$GODOT_BIN" --headless --path "$PWD" --import
+
+Exporte uma versão de debug:
+
+    "$GODOT_BIN" --headless --path "$PWD" \
+        --export-debug "Android" "$PWD/build/SimpleLangsDemo-debug.apk"
+
+Exporte uma versão de release:
+
+    "$GODOT_BIN" --headless --path "$PWD" \
+        --export-release "Android" "$PWD/build/SimpleLangsDemo.apk"
+
+O diretório de destino precisa existir. O nome Android entre aspas é o nome do
+preset, não necessariamente o identificador interno da plataforma. Se você
+renomeou o preset, substitua Android pelo nome escolhido.
+
+Use o executavel do EDITOR Godot. Os caminhos de SDK e JDK também devem estar
+configurados nas configurações de exportação do editor.
+
+
+================================================================================
+6. INSTALANDO E TESTANDO O APK
+================================================================================
+
+Conecte um dispositivo Android e verifique se o adb o reconhece:
+
+    "$ANDROID_HOME/platform-tools/adb" devices
+
+Instale ou atualize o APK de debug:
+
+    "$ANDROID_HOME/platform-tools/adb" install -r \
+        build/SimpleLangsDemo-debug.apk
+
+Abra o aplicativo pelo ícone do dispositivo. Para acompanhar o console:
+
+    "$ANDROID_HOME/platform-tools/adb" logcat
+
+Para verificar a assinatura de um APK de release, use o apksigner do build-tools
+instalado. Exemplo com o build-tools referenciado pelo clone local:
+
+    "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --verbose \
+        build/SimpleLangsDemo.apk
+
+Adapte o número do build-tools à sua instalação. Não informe senhas de keystore
+neste arquivo ou no chat.
+
+Observação sobre controles: a demonstração usa teclas do teclado. Em um celular,
+adicione controles de toque em GDScript ou adapte os eventos antes de considerar o
+jogo jogável por toque. O APK pode abrir e executar on_start mesmo sem esses
+controles.
+
+
+================================================================================
+7. SOLUÇÃO DE PROBLEMAS
+================================================================================
+
+"Android export templates not found"
+    Instale os templates Android da mesma versão do editor em Manage Export
+    Templates. Não misture templates de versões diferentes sem necessidade.
+
+"Invalid Java SDK path" ou "Invalid Android SDK path"
+    Configure export/android/java_sdk_path e export/android/android_sdk_path em
+    Editor Settings > Export > Android. Confirme que existem bin/java e
+    platform-tools/adb nos caminhos.
+
+"Unable to find Android SDK package"
+    Instale os pacotes exigidos pelo seu Godot com sdkmanager ou pelo gerenciador
+    de SDK do editor. Confira as versões de build-tools e platform.
+
+"ETC2/ASTC texture compression is required"
+    Habilite Import ETC2 ASTC em Project Settings > Rendering > Textures > VRAM
+    Compression e reimporte os recursos.
+
+Os scripts não existem dentro do APK
+    Adicione *.pgf,*.es,*.mip,*.mjs aos filtros de arquivos não-resource ou use
+    Script Text. Confira maiúsculas/minúsculas e o prefixo res://.
+
+"Comando desconhecido" no celular
+    O comando pode ser uma ação personalizada. Crie sl_nome no nó alvo ou registre
+    custom_actions. O addon GDScript precisa estar incluído no projeto exportado.
+
+Erro de parser ou variável não definida
+    Execute a referência Python e confira a sintaxe do dialeto. MiniPython e
+    MiniJavaScript são subconjuntos, não Python ou JavaScript completos.
+
+Erro no Gradle
+    Instale android_source.zip se Use Gradle Build estiver ativado, configure JDK,
+    SDK e as dependências nativas necessárias e verifique a conectividade para
+    baixar dependências. Para o caso básico, templates prontos simplificam o
+    processo.
+
+APK de release não assinado
+    Configure um keystore de release com usuário e senha no preset ou use o
+    keystore de debug somente para testes. Perder o keystore de release pode
+    impedir atualizações do aplicativo com a mesma identidade.
+
+
+================================================================================
+8. MÓDULO NATIVO OPCIONAL
+================================================================================
+
+O diretório native/simple_langs/ contém o módulo C++ opcional. Depois de copiado
+para Godot/modules/simple_langs/ no clone local, ele registra a classe nativa
+SimpleLang com os catálogos das quatro linguagens. Ele é opcional para ferramentas
+e builds que consultam o catálogo diretamente pela API do motor.
+
+O interpretador completo e o nó SimpleScript continuam em addons/simple_langs/.
+Portanto, a exportação Android comum do projeto não exige compilar o módulo nem o
+motor. Compilar o motor para Android é um processo separado, com dependências de
+build e NDK, e não foi testado neste ambiente.
+
+
+================================================================================
+STATUS NESTE WORKSPACE
+================================================================================
+
+- Addon GDScript e referência Python: implementados para pt/en/py/js.
+- Referência Python, parser dos scripts GDScript e sintaxe C++ do módulo: verificados
+  separadamente; isto não é um build completo do motor.
+- Tempo de execução no motor Godot e integração Android: não testados aqui.
+- Nenhum APK foi gerado. Para produzi-lo, siga as seções 3 a 6 em uma máquina
+  configurada e verifique o resultado com adb e apksigner.
+
+================================================================================
+FIM DO GUIA DE APK
+================================================================================

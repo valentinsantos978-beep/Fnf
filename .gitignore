@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.tools/
+.godot/
+build/
+android/
+*.apk
+*.aab
+
+# O clone local do Godot e um repositorio aninhado e nao entra no patch.
+# O modulo versionavel fica em native/simple_langs/.
+Godot/

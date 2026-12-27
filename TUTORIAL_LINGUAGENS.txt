@@ -1,0 +1,755 @@
+================================================================================
+TUTORIAL DAS LINGUAGENS SIMPLES PARA GODOT 4
+Portugol Game, EasyScript, MiniPython e MiniJavaScript
+================================================================================
+
+Este arquivo e a referencia das quatro linguagens incluidas no addon. Para aprender
+fundamentos de programacao do zero, leia TUTORIAL_PROGRAMACAO.txt. Para montar
+projetos, leia TUTORIAL_PROJETOS.txt. Para exportar para Android, leia
+GUIA_COMPILAR_APK.txt.
+
+
+================================================================================
+1. AS QUATRO LINGUAGENS
+================================================================================
+
+ID       NOME             EXTENSAO   ESTILO
+-------  ---------------  ---------  -------------------------------
+pt       Portugol Game    .pgf       palavras em portugues
+en       EasyScript       .es        palavras curtas em ingles
+py       MiniPython       .mip       indentacao e def/print, como Python
+js       MiniJavaScript   .mjs       chaves, function e console.log
+
+MiniPython e MiniJavaScript sao subconjuntos didacticos. Eles nao implementam
+todo o Python ou todo o JavaScript. As quatro linguagens usam o mesmo interpretador,
+as mesmas variaveis, funcoes, eventos e acoes do Godot.
+
+O addon portatil esta em addons/simple_langs/. O modulo nativo opcional esta em
+native/simple_langs/. Para usar o addon em um projeto comum, nao e necessario
+compilar o motor.
+
+Inicializacao no topo
+
+Variaveis podem ser inicializadas fora de eventos. Funcoes e eventos tambem sao
+declarados no topo. Os inicializadores do topo executam antes de on_start. Se houver
+esperar/wait no topo, on_start fica pendente ate a inicializacao terminar.
+
+
+================================================================================
+2. INSTALACAO E DEMONSTRACAO
+================================================================================
+
+Opcao A: usar este repositorio como projeto
+
+1. Abra a pasta deste repositorio no Godot 4.
+2. O arquivo project.godot ja existe.
+3. Abra main.tscn e execute a cena.
+4. A cena contem quatro Labels. Cada Label tem um filho SimpleScript que atualiza
+   o proprio texto com uma das linguagens.
+
+Os arquivos da demonstracao sao:
+
+    demo.pgf
+    demo.es
+    demo.mip
+    demo.mjs
+    main.tscn
+    project.godot
+
+Opcao B: criar outro projeto
+
+1. Copie addons/simple_langs para a pasta addons do projeto.
+2. Crie o no que sera controlado, por exemplo um Label ou Node2D.
+3. Crie um filho do tipo Node.
+4. Anexe res://addons/simple_langs/simple_script.gd a esse filho.
+5. Defina Source File ou preencha Script Text.
+6. Defina Target Path para apontar ao no controlado.
+7. Deixe Auto Start ligado.
+
+No modo Script Text, use Dialect Id:
+
+    pt = Portugol Game
+    en = EasyScript
+    py = MiniPython
+    js = MiniJavaScript
+
+Se Source File tiver uma extensao conhecida, ela determina a linguagem; caso contrario, use Dialect Id.
+
+Target Path:
+
+- .. aponta para o pai do SimpleScript;
+- . aponta para o proprio SimpleScript;
+- ../Label aponta para um Label irma, quando o SimpleScript e filho de outro no.
+
+
+================================================================================
+3. PRIMEIROS PASSOS DAS QUATRO LINGUAGENS
+================================================================================
+
+Portugol Game (.pgf):
+
+    ao iniciar:
+        definir nome = "Ada"
+        dizer "Ola, " + nome
+
+EasyScript (.es):
+
+    on start:
+        set name = "Ada"
+        say "Hello, " + name
+
+MiniPython (.mip):
+
+    on_start:
+        nome = "Ada"
+        print("Ola, " + nome)
+
+MiniJavaScript (.mjs):
+
+    on_start() {
+        const nome = "Ada";
+        console.log("Ola, " + nome);
+    }
+
+Regras gerais:
+
+- textos usam aspas;
+- comentarios em Portugol Game, EasyScript e MiniPython usam #; // tambem e
+  aceito no inicio da linha ou depois de um espaco;
+- MiniJavaScript aceita //, /* ... */ e #;
+- em Portugol Game, EasyScript e MiniPython, blocos terminam com : e usam recuo;
+- em MiniJavaScript, blocos usam { e }; ponto e virgula separa instrucoes.
+
+
+================================================================================
+4. VARIAVEIS, TIPOS E OPERADORES
+================================================================================
+
+Definicao e atribuicao:
+
+Portugol Game (.pgf):
+
+    definir pontos = 0
+    pontos = pontos + 1
+
+EasyScript (.es):
+
+    set points = 0
+    points = points + 1
+
+MiniPython (.mip):
+
+    points = 0
+    points = points + 1
+
+MiniJavaScript (.mjs):
+
+    let points = 0;
+    points = points + 1;
+
+Esses exemplos podem ficar no topo ou dentro de um evento. Os nomes de variaveis
+diferenciam maiusculas de minusculas. Os nomes de funcoes ignoram maiusculas e
+minusculas.
+
+Tipos:
+
+    inteiros:       10
+    decimais:       9.90
+    textos:         "Maria"
+    booleanos:      verdadeiro/falso, true/false, True/False
+    nulo:           nulo, null, None
+    listas:         [10, 20, 30]
+
+Os literais booleanos e nulos sao reconocidos sem diferencia entre maiusculas e
+minusculas. MiniPython tambem aceita none. MiniJavaScript aceita aspas simples.
+
+Operadores:
+
+    +  adicao ou concatenacao
+    -  subtracao
+    *  multiplicacao
+    /  divisao
+    %  resto inteiro
+    == != < > <= >=
+    e / and
+    ou / or
+    nao / not
+
+MiniJavaScript aceita &&, ||, !, === e !==. === e !== sao convertidos para == e !=;
+isso nao cria a igualdade estrita do JavaScript.
+
+Prioridade:
+
+    parenteses > multiplicacao/divisao/resto > adicao/subtracao > comparacoes > logicos
+
+Exemplo em Portugol Game (.pgf):
+
+    dizer 1 + 2 * 3       # 7
+    dizer (1 + 2) * 3     # 9
+
+Quando um dos lados do + e texto, os dois valores sao convertidos em texto.
+Divisao por zero e operacoes aritmeticas com nulo geram erros.
+
+Conversao para texto:
+
+    texto(valor) / str(valor) / String(valor)
+
+Conversao para numero:
+
+    numero(valor) / num(valor) / Number(valor)
+    int(valor) e float(valor) tambem estao disponiveis em MiniPython e MiniJavaScript.
+
+Escopo em funcoes
+
+Uma funcao tem acesso às variáveis globais. Use definir/set/let/const/var para criar
+uma variavel no escopo local. A atribuicao simples procura o escopo local e depois
+os escopos pais; se encontrar uma global, ela atualiza essa global. Para evitar
+ambiguidade, prefira parametros e retorne/return.
+
+
+================================================================================
+5. CONDICOES E LOOPS
+================================================================================
+
+Portugol Game:
+
+    definir vida = 8
+
+    ao iniciar:
+        se vida > 10:
+            dizer "Alta"
+        senao se vida > 3:
+            dizer "Media"
+        senao:
+            dizer "Baixa"
+
+EasyScript:
+
+    set health = 8
+
+    on start:
+        if health > 10:
+            say "High"
+        elif health > 3:
+            say "Medium"
+        else:
+            say "Low"
+
+MiniPython:
+
+    health = 8
+
+    on_start:
+        if health > 10:
+            print("High")
+        elif health > 3:
+            print("Medium")
+        else:
+            print("Low")
+
+MiniJavaScript:
+
+    let health = 8;
+
+    on_start() {
+        if (health > 10) {
+            console.log("High");
+        } else if (health > 3) {
+            console.log("Medium");
+        } else {
+            console.log("Low");
+        }
+    }
+
+Loops
+
+Portugol Game:
+
+    ao iniciar:
+        repita 3:
+            dizer "Ola"
+
+        definir i = 0
+        enquanto i < 3:
+            i = i + 1
+            dizer i
+
+        para cada n em [1, 2, 3]:
+            dizer n
+
+EasyScript:
+
+    on start:
+        repeat 3:
+            say "Hello"
+
+        set i = 0
+        while i < 3:
+            i = i + 1
+            say i
+
+        for n in [1, 2, 3]:
+            say n
+
+MiniPython:
+
+    on_start:
+        for i in range(3):
+            print(i)
+
+        for n in [1, 2, 3]:
+            print(n)
+
+MiniJavaScript:
+
+    on_start() {
+        let i = 0;
+        while (i < 3) {
+            console.log(i);
+            i++;
+        }
+
+        for (const n of [1, 2, 3]) {
+            console.log(n);
+        }
+
+        for (const i of range(3)) {
+            console.log(i);
+        }
+    }
+
+range(3) produz [0, 1, 2]. range(1, 4) produz [1, 2, 3].
+range(3, 0, -1) produz [3, 2, 1]. O limite superior nao e incluso.
+
+pare/break sai do loop. continue/continuar pula a iteracao atual. Em MiniPython
+e MiniJavaScript use break e continue.
+
+O MiniJavaScript NAO suporta o for classico:
+
+    for (let i = 0; i < 3; i++) { ... }
+
+Use for (const i of range(3)) ou while.
+
+
+================================================================================
+6. ESPERAR / WAIT / SLEEP
+================================================================================
+
+Portugol Game (.pgf):
+
+    esperar 1.0
+
+EasyScript (.es):
+
+    wait 1.0
+
+MiniPython (.mip):
+
+    sleep(1.0)
+    # wait(1.0) tambem funciona
+
+MiniJavaScript (.mjs):
+
+    wait(1.0);
+
+A espera pausa somente a tarefa atual. O resto do jogo continua rodando.
+Funcoes do script sao sincronas: nao use esperar/wait/sleep dentro delas.
+Coloque a espera no evento que chama a funcao. No topo, a espera adia on_start.
+
+
+================================================================================
+7. FUNCOES PERSONALIZADAS
+================================================================================
+
+Portugol Game:
+
+    funcao dobro(valor):
+        retorne valor * 2
+
+    ao iniciar:
+        definir resultado = dobro(21)
+        dizer resultado
+
+EasyScript:
+
+    function dobro(valor):
+        return valor * 2
+
+    on start:
+        set result = dobro(21)
+        say result
+
+MiniPython:
+
+    def dobro(valor):
+        return valor * 2
+
+    on_start:
+        resultado = dobro(21)
+        print(resultado)
+
+MiniJavaScript:
+
+    function dobro(valor) {
+        return valor * 2;
+    }
+
+    on_start() {
+        const result = dobro(21);
+        console.log(result);
+    }
+
+Funcoes com varios parametros:
+
+Portugol Game (.pgf):
+
+    funcao soma(a, b):
+        retorne a + b
+
+EasyScript (.es):
+
+    function add(a, b):
+        return a + b
+
+MiniPython (.mip):
+
+    def add(a, b):
+        return a + b
+
+MiniJavaScript (.mjs):
+
+    function add(a, b) {
+        return a + b;
+    }
+
+Chamadas:
+
+Portugol Game (.pgf):
+
+    dizer dobro(21)
+
+EasyScript (.es):
+
+    say add(2, 3)
+
+MiniPython (.mip):
+
+    print(add(2, 3))
+
+MiniJavaScript (.mjs):
+
+    console.log(add(2, 3));
+
+Voce tambem pode chamar uma funcao como instrucao. Neste exemplo a funcao existe:
+
+Portugol Game (.pgf):
+
+    funcao registrar(a, b):
+        dizer a + b
+
+    ao iniciar:
+        registrar(40, 2)
+
+Parametros ausentes recebem nulo. Argumentos excedentes sao ignorados.
+Sem retorne/return, a funcao devolve nulo. retorne/return aceita no maximo um
+valor; para varios valores, use uma lista. Funcoes nao aceitam esperas.
+
+
+================================================================================
+8. EVENTOS
+================================================================================
+
+Portugol Game             EasyScript          MiniPython             MiniJavaScript
+------------------------  ------------------  ---------------------  --------------------------
+ao iniciar                on start            on_start:              on_start() { ... }
+a cada frame              every frame         on_frame:              on_frame() { ... }
+ao apertar "espaco"       on key "space"      on_key("space"):       on_key("space") { ... }
+ao soltar "espaco"       on key up "space"   on_key_up("space"):    on_key_up("space") { ... }
+ao colidir                on collide          on_collide:            on_collide() { ... }
+ao tempo 1.0              on timer 1.0        on_timer(1.0):         on_timer(1.0) { ... }
+a cada 0.5                every 0.5           every(0.5):            every(0.5) { ... }
+
+Exemplo de tecla em Portugol Game:
+
+    ao apertar "espaco":
+        dizer "Pulou!"
+
+Exemplo de tecla em EasyScript:
+
+    on key "space":
+        say "Jump!"
+
+Exemplo de tecla em MiniPython:
+
+    on_key("space"):
+        print("Jump!")
+
+Exemplo de tecla em MiniJavaScript:
+
+    on_key("space") {
+        console.log("Jump!");
+    }
+
+Eventos de tempo em Portugol Game:
+
+    ao tempo 1.0:
+        dizer "Passou um segundo"
+
+Eventos de tempo em EasyScript:
+
+    on timer 1.0:
+        say "One second passed"
+
+Eventos de tempo em MiniPython:
+
+    on_timer(1.0):
+        print("One second passed")
+
+Eventos de tempo em MiniJavaScript:
+
+    on_timer(1.0) {
+        console.log("One second passed");
+    }
+
+Timer executa uma vez. Every repete. Cada evento de tempo tem seu proprio
+temporizador: intervalos diferentes nao disparam os blocos um do outro. Colisoes
+sao conectadas aos sinais body_entered e area_entered do no alvo, quando eles
+existem.
+
+Os argumentos recebidos ficam em __args__; __arg0__, __arg1__ etc. contem os
+argumentos individuais. Em colisao, __args__ contem o corpo ou area relacionado.
+
+Teclas reconhecidas pelo mapa padrao: space/espaco, enter/return, esc/escape,
+direita/right, esquerda/left, cima/up, baixo/down, tab, backspace, delete, insert,
+shift, ctrl/control, alt, home, end, pageup, pagedown, f1...f12, letras e numeros
+simples. O mapa ignora maiusculas e minusculas.
+
+
+================================================================================
+9. COMANDOS DE INTEGRACAO COM O GODOT
+================================================================================
+
+Os comandos controlam o no alvo. Os argumentos dependem do comando.
+
+Acao                         Portugol Game             EasyScript / MiniPython / MiniJavaScript
+---------------------------  ------------------------  -----------------------------------------
+Mostrar texto                dizer / falar             say / print / console.log
+Esperar                      esperar / aguardar        wait / sleep
+Mover relativa               mover dx dy               move dx dy ou move(dx, dy)
+Ir para posicao              ir para x y               go to x y / go_to(x, y)
+Rotacionar                   girar graus               rotate graus / rotate(graus)
+Escalar                      escalar sx [sy]           scale sx [sy] / scale(sx, sy)
+Mostrar                      mostrar                   show / show()
+Esconder                     esconder                  hide / hide()
+Alterar texto                mudar texto               set text / set_text
+Alterar cor                  mudar cor r g b           set color / set_color
+Alterar animacao             mudar animacao            set animation / set_animation
+Tocar som                    tocar som caminho         play sound / play_sound
+Parar som                    parar som                 stop sound / stop_sound
+Criar cena                   criar caminho x y         spawn caminho x y / spawn(...)
+Destruir alvo                destruir                  destroy / destroy()
+Chamar metodo                chamar metodo args        call metodo args / call(...)
+Emitir sinal                 emitir sinal args         emit sinal args / emit(...)
+Pulso de escala              batida / pulso            beat / beat()
+Tremor                       tremer                    shake / shake()
+Flash                        faisca / faísca           flash / flash()
+Dança                        dancar / dançar           dance / dance()
+Olhar para                   olhar para x y            look at / look_at
+Empurrar corpo               empurrar vx vy            push / push()
+Definir velocidade           definir velocidade       set velocity / set_velocity
+
+Exemplos:
+
+Portugol Game (.pgf):
+
+    mover 10 0
+    ir para 100 200
+    mudar texto "Vida: 10"
+    tocar som "res://sounds/pulo.ogg"
+
+EasyScript (.es):
+
+    move 10 0
+    go to 100 200
+    set text "Health: 10"
+    play sound "res://sounds/jump.ogg"
+
+MiniPython (.mip):
+
+    move(10, 0)
+    set_text("Health: 10")
+
+MiniJavaScript (.mjs):
+
+    move(10, 0);
+    set_text("Health: 10");
+    console.log("Pronto");
+
+Caminhos de recursos devem existir no projeto. Erros de comando desconhecido podem
+indicar que o metodo personalizado nao foi criado.
+
+
+================================================================================
+10. FUNCOES EMBUTIDAS
+================================================================================
+
+Funcao                         Descricao
+-----------------------------  ------------------------------------------------
+key(nome) / tecla(nome)        verifica se a tecla esta pressionada
+mouse_x() / mouse_y()          posicao do mouse
+time() / tempo()               tempo desde o inicio do motor, em segundos
+abs(valor)                     valor absoluto
+min(a, b) / max(a, b)          menor ou maior valor
+round(valor) / arredonda(valor) arredonda
+random(a, b) / aleatorio(a, b) inteiro aleatorio no intervalo, limites incluidos
+random()                       inteiro de 0 a 100, limites incluidos
+range(inicio, fim, passo)      lista de inteiros; aceita 1, 2 ou 3 argumentos
+len(lista) / length(lista)     tamanho de texto ou lista
+comprimento(valor)             alias em Portugol Game
+int(valor)                     conversao para inteiro
+float(valor)                   conversao para decimal
+num(valor) / numero(valor)     conversao para numero
+str(valor) / texto(valor)      conversao para texto
+String(valor) / string(valor)  alias para conversao para texto
+Number(valor) / number(valor)  alias para conversao para numero
+
+range aceita range(fim), range(inicio, fim) e range(inicio, fim, passo).
+Passo zero e erro. A geracao e limitada a 100000 valores.
+
+
+================================================================================
+11. CRIANDO ACOES PERSONALIZADAS NO GODOT
+================================================================================
+
+A) Metodo sl_nome no nó alvo
+
+Crie um script GDScript no Player:
+
+    extends CharacterBody2D
+
+    func sl_pular(forca: float) -> void:
+        velocity.y = -forca
+        print("Pulou com forca: ", forca)
+
+No script da linguagem (Portugol Game):
+
+    pular 500
+
+MiniPython (.mip):
+
+    pular(500)
+
+MiniJavaScript (.mjs):
+
+    pular(500);
+
+O fallback procura sl_pular no alvo e passa 500. No EasyScript, "jump 500"
+procura sl_jump ou jump.
+
+B) Chamar um metodo exato
+
+Portugol Game (.pgf):
+
+    chamar "pular" 500
+
+EasyScript (.es):
+
+    call "jump" 500
+
+O metodo no alvo deve se chamar exatamente pular ou jump.
+
+C) custom_actions
+
+No Inspector, desative Auto Start no SimpleScript. No script do Player:
+
+    @onready var simple_script: SimpleScript = $SimpleScript
+
+    func _ready() -> void:
+        simple_script.custom_actions["minha_acao"] = Callable(self, "_minha_acao")
+        simple_script.run()
+
+    func _minha_acao(valor):
+        print("Acao personalizada: ", valor)
+
+No script da linguagem (Portugol Game):
+
+    minha_acao 42
+
+A ordem do fallback e: custom_actions, metodo sl_nome no alvo, metodo exato no
+alvo e metodo sl_nome no proprio SimpleScript. Se nenhum existir, ocorre um erro
+de comando desconhecido.
+
+O SimpleScript tambem expoe os sinais started, finished, said, script_error e
+action_called.
+
+
+================================================================================
+12. LIMITES DOS SUBCONJUNTOS
+================================================================================
+
+MiniPython:
+
+- usa indentacao e : nos blocos;
+- eventos usam on_start, on_frame, on_key, on_key_up, on_collide, on_timer e every;
+- nao possui classes, importacoes, excecoes ou modulos;
+- nao possui o operador is;
+- nao possui dicionarios, tuplas, comprehensions, lambdas ou async/await;
+- funcoes nao aceitam sleep/wait.
+
+MiniJavaScript:
+
+- usa { e } nos blocos;
+- usa ponto e virgula entre instrucoes na mesma linha;
+- linhas sem ponto e virgula podem ser aceitas quando a quebra deixa claro o fim;
+- aceita let, const, var, function, if, else, while e for...of;
+- NAO aceita o for classico com tres partes;
+- nao possui arrow functions, classes, promises, import/export ou DOM;
+- const nao garante imutabilidade;
+- === e !== nao sao igualdade estrita do JavaScript;
+- use on_timer/every em vez de setTimeout.
+
+Esses limites existem para manter o interpretador pequeno e facil de entender.
+
+
+================================================================================
+13. EXEMPLOS PRONTOS E TESTES
+================================================================================
+
+Exemplos:
+
+    addons/simple_langs/examples/exemplo.pgf
+    addons/simple_langs/examples/exemplo.es
+    addons/simple_langs/examples/exemplo.mip
+    addons/simple_langs/examples/exemplo.mjs
+
+Testes da referencia em Python:
+
+    cd addons/simple_langs/tests
+    python3 test_language.py
+
+A referencia permite testar parser e VM sem o executavel do Godot. A sintaxe dos
+scripts GDScript pode ser verificada com gdtoolkit.
+
+
+================================================================================
+14. SOLUCAO DE PROBLEMAS
+================================================================================
+
+- Recuo inesperado: use quatro espacos por nivel e nao misture tabs.
+- Faltou ':': Portugol Game, EasyScript e MiniPython precisam de dois pontos.
+- Variavel nao definida: defina antes de ler e confira maiusculas/minusculas.
+- Funcao desconhecida: declare a funcao e confira o nome.
+- Comando desconhecido: crie um metodo sl_nome ou use custom_actions.
+- Loop infinito: adicione condicao de saida ou uma espera.
+- Arquivo nao encontrado: confira res:// e a extensao.
+- Erro de carga: consulte load_error e o sinal script_error no console/depurador.
+- Alvo incompatível: move/go_to precisam de Node2D/Node3D; set_text precisa de
+  um no com texto; colisões precisam de sinais de corpo/area.
+
+Para exportar para Android, consulte GUIA_COMPILAR_APK.txt. Neste ambiente nao ha
+editor executavel, templates Android nem JDK/SDK configurados; o NDK so e
+necessario para builds nativos do motor ou de plugins. Nenhum APK foi gerado.
+
+================================================================================
+FIM DA REFERENCIA DAS LINGUAGENS
+================================================================================

@@ -1,0 +1,394 @@
+================================================================================
+TUTORIAL DE PROJETOS PRATICOS COM SIMPLE LANGS
+================================================================================
+
+Este arquivo mostra quatro projetos para praticar a programacao dentro do Godot.
+Os exemplos usam as quatro linguagens e explicam a configuracao da cena, os eventos
+e as acoes do SimpleScript.
+
+Antes de comecar, leia TUTORIAL_PROGRAMACAO.txt para entender variaveis, condicoes,
+loops, funcoes e eventos.
+
+
+================================================================================
+PROJETO 1: CONTADOR DE TECLAS
+================================================================================
+
+Objetivo
+
+Criar um contador que comeca em zero. Toda vez que a tecla espaco for pressionada,
+o contador aumenta em um e o texto do Label muda.
+
+Configuracao da cena
+
+1. Crie uma cena com um Label chamado Contador.
+2. Adicione um filho do tipo Node chamado SimpleScript.
+3. Anexe res://addons/simple_langs/simple_script.gd ao filho.
+4. Deixe Target Path como .. para apontar ao Label.
+5. Use Script Text ou crie um arquivo .mip na pasta do projeto.
+
+MiniPython (.mip)
+
+    contador = 0
+
+    on_start:
+        set_text("Contador: 0")
+        print(contador)
+
+    on_key("space"):
+        contador = contador + 1
+        set_text("Contador: " + str(contador))
+        print(contador)
+
+Explicacao
+
+- contador = 0 inicializa a variavel no topo;
+- on_start executa uma vez;
+- on_key("space") executa quando a tecla espaco e pressionada;
+- str() converte o numero em texto para poder concatenar;
+- set_text atualiza o Label escolhido em Target Path.
+
+EasyScript equivalente
+
+    set counter = 0
+
+    on start:
+        set text "Contador: 0"
+        say counter
+
+    on key "space":
+        counter = counter + 1
+        set text "Contador: " + str(counter)
+        say counter
+
+Portugol Game equivalente
+
+    definir contador = 0
+
+    ao iniciar:
+        mudar texto "Contador: 0"
+        dizer contador
+
+    ao apertar "espaco":
+        contador = contador + 1
+        mudar texto "Contador: " + texto(contador)
+        dizer contador
+
+MiniJavaScript equivalente
+
+    let contador = 0;
+
+    on_start() {
+        set_text("Contador: 0");
+        console.log(contador);
+    }
+
+    on_key("space") {
+        contador = contador + 1;
+        set_text("Contador: " + String(contador));
+        console.log(contador);
+    }
+
+Teste
+
+Execute a cena e pressione espaco varias vezes. O Label e o console devem
+mostrar 1, 2, 3 e assim por diante.
+
+Desafio
+
+Adicione uma tecla para zerar o contador. Use on_key("r") e atribua zero.
+
+
+================================================================================
+PROJETO 2: VIDA DO PLAYER E COLISAO
+================================================================================
+
+Objetivo
+
+Dar tres pontos de vida a um player. A cada colisao, perder um ponto. Quando a
+vida chegar a zero, mostrar Game over no console.
+
+Configuracao da cena
+
+1. Crie um CharacterBody2D chamado Player e adicione uma CollisionShape2D.
+2. Adicione outro corpo fisico com CollisionShape2D para produzir a colisao.
+3. Adicione um filho SimpleScript ao Player.
+4. Defina Target Path como .. para apontar ao Player. O alvo precisa ser o corpo
+   fisico para que body_entered/area_entered sejam conectados.
+5. Configure layers e masks de colisao para que os corpos se toquem.
+6. Neste exemplo, as vidas sao mostradas no console.
+
+MiniPython (.mip)
+
+    vida = 3
+
+    on_start:
+        print("Vida: 3")
+
+    on_collide:
+        vida = vida - 1
+        print("Vida: " + str(vida))
+        if vida <= 0:
+            print("Game over")
+
+EasyScript equivalente
+
+    set life = 3
+
+    on start:
+        say "Vida: 3"
+
+    on collide:
+        life = life - 1
+        say "Vida: " + str(life)
+        if life <= 0:
+            say "Game over"
+
+Portugol Game equivalente
+
+    definir vida = 3
+
+    ao iniciar:
+        dizer "Vida: 3"
+
+    ao colidir:
+        vida = vida - 1
+        dizer "Vida: " + texto(vida)
+        se vida <= 0:
+            dizer "Game over"
+
+MiniJavaScript equivalente
+
+    let vida = 3;
+
+    on_start() {
+        console.log("Vida: 3");
+    }
+
+    on_collide() {
+        vida = vida - 1;
+        console.log("Vida: " + String(vida));
+        if (vida <= 0) {
+            console.log("Game over");
+        }
+    }
+
+Explicacao do evento
+
+O SimpleScript conecta body_entered e area_entered do no alvo quando esses sinais
+existem. O evento on_collide e disparado pela colisao. O argumento do evento fica
+disponivel em __args__, mas este exemplo simples nao precisa dele.
+
+Desafio: invencibilidade
+
+Para evitar perder varios pontos durante uma mesma espera, no exemplo
+MiniPython (.mip) acima, adicione esta variavel no topo e este evento de colisao:
+
+    invencivel = false
+
+    on_collide:
+        if not invencivel:
+            invencivel = true
+            vida = vida - 1
+            wait(1.0)
+            invencivel = false
+
+Enquanto essa tarefa de colisao esta ativa, outra tarefa com a mesma chave nao e
+iniciada. Teste o comportamento em sua cena; para jogos complexos, prefira um
+Timer ou uma logica de invencibilidade em GDScript.
+
+
+================================================================================
+PROJETO 3: PONTUACAO A CADA SEGUNDOS
+================================================================================
+
+Objetivo
+
+Aumentar a pontuacao uma vez por segundo e mostrar o valor em um Label. Depois de
+cinco segundos, parar a pontuacao e exibir Tempo acabou.
+
+Configuracao da cena
+
+Use um Label chamado Pontos com um filho SimpleScript. Deixe Target Path como ..
+para apontar ao proprio Label Pontos. O script pode ser MiniPython, EasyScript,
+Portugol Game ou MiniJavaScript.
+
+MiniPython (.mip)
+
+    pontos = 0
+    ativo = True
+
+    on_start:
+        set_text("Pontos: 0")
+
+    every(1.0):
+        if ativo:
+            pontos = pontos + 1
+            set_text("Pontos: " + str(pontos))
+
+    on_timer(5.0):
+        ativo = False
+        set_text("Tempo acabou")
+
+MiniJavaScript (.mjs)
+
+    let pontos = 0;
+    let ativo = true;
+
+    on_start() {
+        set_text("Pontos: 0");
+    }
+
+    every(1.0) {
+        if (ativo) {
+            pontos = pontos + 1;
+            set_text("Pontos: " + String(pontos));
+        }
+    }
+
+    on_timer(5.0) {
+        ativo = false;
+        set_text("Tempo acabou");
+    }
+
+EasyScript equivalente
+
+    set score = 0
+    set active = true
+
+    on start:
+        set text "Pontos: 0"
+
+    every 1.0:
+        if active:
+            score = score + 1
+            set text "Pontos: " + str(score)
+
+    on timer 5.0:
+        active = false
+        set text "Tempo acabou"
+
+Portugol Game equivalente
+
+    definir pontos = 0
+    definir ativo = verdadeiro
+
+    ao iniciar:
+        mudar texto "Pontos: 0"
+
+    a cada 1.0:
+        se ativo:
+            pontos = pontos + 1
+            mudar texto "Pontos: " + texto(pontos)
+
+    ao tempo 5.0:
+        ativo = falso
+        mudar texto "Tempo acabou"
+
+Explicacao
+
+- every(1.0), every 1.0 e a cada 1.0 repete o bloco a cada segundo;
+- on_timer(5.0), on timer 5.0 e ao tempo 5.0 executa uma vez;
+- on_start inicializa a interface;
+- a variavel ativo impede novas pontuacoes depois do timer.
+
+
+================================================================================
+PROJETO 4: FUNCAO PERSONALIZADA DE PULO
+================================================================================
+
+Objetivo
+
+Criar uma acao propria chamada pular, que o script da linguagem possa executar.
+
+Passo 1: criar o metodo no GDScript
+
+No script do Player, adicione:
+
+    extends CharacterBody2D
+
+    @export var gravity: float = 980.0
+
+    func _physics_process(delta: float) -> void:
+        if not is_on_floor():
+            velocity.y += gravity * delta
+        move_and_slide()
+
+    func sl_pular(forca: float) -> void:
+        velocity.y = -forca
+        print("Pulou com forca: ", forca)
+
+Passo 2: criar o SimpleScript
+
+Adicione um filho SimpleScript ao Player e deixe Target Path como .. para apontar
+ao proprio Player. Use Script Text:
+
+MiniPython:
+
+    on_key("space"):
+        pular(500)
+
+MiniJavaScript:
+
+    on_key("space") {
+        pular(500);
+    }
+
+Portugol Game:
+
+    ao apertar "espaco":
+        pular 500
+
+EasyScript:
+
+    on key "space":
+        pular 500
+
+Passo 3: entender o fallback
+
+Quando pular nao e um comando embutido, o SimpleScript procura:
+
+    custom_actions["pular"]
+    sl_pular no alvo
+    pular no alvo
+    sl_pular no proprio SimpleScript
+
+Se encontrar, chama o metodo com os argumentos recebidos do script. Se nao
+encontrar, emite um erro de comando desconhecido.
+
+Passo 4: registrar uma Callable (alternativa)
+
+No Inspector, desative Auto Start no SimpleScript. No script do Player:
+
+    @onready var simple_script: SimpleScript = $SimpleScript
+
+    func _ready() -> void:
+        simple_script.custom_actions["minha_acao"] = Callable(self, "_minha_acao")
+        simple_script.run()
+
+    func _minha_acao(valor):
+        print("Acao personalizada: ", valor)
+
+No script da linguagem (Portugol Game):
+
+    minha_acao 42
+
+Desativar Auto Start antes do _ready evita que on_start execute antes do registro.
+
+
+================================================================================
+RECOMENDACOES
+================================================================================
+
+- Teste cada evento separadamente.
+- Use dizer/say/print/console.log para inspecionar variaveis.
+- Mantenha os nomes de variaveis curtos e consistentes.
+- Nao misture tabs e espacos.
+- Evite loops infinitos; use condicao de saida e, fora de funcoes, uma espera.
+- Use Target Path corretamente para alterar o Label desejado.
+- Crie os recursos de som e animacao antes de usar play_sound/set_animation.
+- Em Android, a demonstracao de teclado precisa de controles de toque adicionais.
+
+================================================================================
+FIM DOS PROJETOS PRATICOS
+================================================================================

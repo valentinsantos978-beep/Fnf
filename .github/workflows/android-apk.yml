@@ -1,0 +1,134 @@
+name: Android APK
+
+on:
+  push:
+    branches:
+      - arena/e405de62-fnf
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug-apk:
+    name: Build signed debug APK
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download Godot 4.8
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/godot" "$RUNNER_TEMP/downloads"
+          curl -fL --retry 3 \
+            -o "$RUNNER_TEMP/downloads/godot.zip" \
+            "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip"
+          echo "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  $RUNNER_TEMP/downloads/godot.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/downloads/godot.zip" -d "$RUNNER_TEMP/godot"
+          GODOT_BIN="$(find "$RUNNER_TEMP/godot" -type f -name 'Godot_v4.8-stable_linux.x86_64' -print -quit)"
+          test -n "$GODOT_BIN"
+          chmod +x "$GODOT_BIN"
+          echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
+          "$GODOT_BIN" --version
+
+      - name: Download official Android debug template
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 \
+            -o "$RUNNER_TEMP/downloads/android_debug.apk" \
+            "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_android_debug.perfetto.apk"
+          echo "3d2b967634d77561beb552ccdb47fa9b9b1d2d6ef5d068e464ba1c3cf2e131d9  $RUNNER_TEMP/downloads/android_debug.apk" | sha256sum -c -
+          echo "ANDROID_DEBUG_TEMPLATE=$RUNNER_TEMP/downloads/android_debug.apk" >> "$GITHUB_ENV"
+
+      - name: Install Android SDK
+        run: |
+          set -euo pipefail
+          export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          mkdir -p "$ANDROID_HOME/cmdline-tools" "$RUNNER_TEMP/android-cli"
+          curl -fL --retry 3 \
+            -o "$RUNNER_TEMP/downloads/android-commandline-tools.zip" \
+            "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+          unzip -q "$RUNNER_TEMP/downloads/android-commandline-tools.zip" -d "$RUNNER_TEMP/android-cli"
+          test -d "$RUNNER_TEMP/android-cli/cmdline-tools"
+          mv "$RUNNER_TEMP/android-cli/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          set +o pipefail
+          yes | sdkmanager --licenses
+          set -o pipefail
+          sdkmanager "platform-tools" "build-tools;36.1.0" "platforms;android-36"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          test -x "$ANDROID_HOME/build-tools/36.1.0/apksigner"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH" >> "$GITHUB_ENV"
+
+      - name: Create debug keystore and Android preset
+        run: |
+          set -euo pipefail
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/debug.keystore" \
+            -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+          cat > export_presets.cfg <<EOF
+          [preset.0]
+
+          name="Android"
+          platform="Android"
+          runnable=true
+          export_filter="all_resources"
+          include_filter="*.pgf,*.es,*.mip,*.mjs"
+          export_path="build/SimpleLangsDemo-debug.apk"
+          script_export_mode=2
+
+          [preset.0.options]
+
+          custom_template/debug="$ANDROID_DEBUG_TEMPLATE"
+          custom_template/release=""
+          gradle_build/use_gradle_build=false
+          architectures/armeabi-v7a=false
+          architectures/arm64-v8a=true
+          architectures/x86=false
+          architectures/x86_64=false
+          keystore/debug="$RUNNER_TEMP/debug.keystore"
+          keystore/debug_user="androiddebugkey"
+          keystore/debug_password="android"
+          version/code=1
+          version/name="1.0"
+          package/unique_name="com.example.simplelangs"
+          package/name="Simple Langs Demo"
+          package/signed=true
+          EOF
+          mkdir -p build
+          sed -n '1,120p' export_presets.cfg
+
+      - name: Import Godot project
+        run: |
+          "$GODOT_BIN" --headless --verbose --path "$PWD" --import
+
+      - name: Export and verify debug APK
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --verbose --path "$PWD" \
+            --export-debug Android "$PWD/build/SimpleLangsDemo-debug.apk"
+          test -s build/SimpleLangsDemo-debug.apk
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --verbose \
+            build/SimpleLangsDemo-debug.apk
+          ls -lh build/SimpleLangsDemo-debug.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: simple-langs-android-debug
+          path: build/SimpleLangsDemo-debug.apk
+          if-no-files-found: error
+          retention-days: 14

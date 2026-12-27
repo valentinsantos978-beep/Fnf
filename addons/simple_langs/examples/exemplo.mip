@@ -1,0 +1,21 @@
+# MiniPython: sintaxe didactica inspirada em Python.
+# Use quatro espacos para cada nivel de indentacao.
+
+def dobro(valor):
+    return valor * 2
+
+on_start:
+    nome = "Ada"
+    print("Ola, " + nome)
+    print(dobro(21))
+
+    for i in range(3):
+        print(i)
+
+    if len([10, 20]) == 2:
+        print("Funcoes e listas funcionam")
+    else:
+        print("Algo inesperado")
+
+on_key("space"):
+    print("Voce apertou espaco!")

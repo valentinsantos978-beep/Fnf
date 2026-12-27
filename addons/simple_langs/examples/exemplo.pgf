@@ -1,0 +1,21 @@
+# Portugol Game: exemplo completo e autocontido.
+# Use quatro espaços para cada nível de recuo.
+
+funcao dobro(valor):
+    retorne valor * 2
+
+ao iniciar:
+    definir vida = 3
+    dizer "Vida inicial: " + texto(vida)
+    dizer "Dobro de 21: " + texto(dobro(21))
+
+    para cada n em [1, 2, 3]:
+        dizer n
+
+    enquanto vida > 0:
+        dizer vida
+        vida = vida - 1
+        esperar 0.5
+
+ao apertar "espaco":
+    dizer "Voce apertou espaco!"
