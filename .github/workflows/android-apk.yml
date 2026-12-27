@@ -118,7 +118,17 @@ jobs:
       - name: Run Godot smoke tests
         run: |
           set -euo pipefail
-          "$GODOT_BIN" --headless --path "$PWD" --script "$PWD/tests/godot_smoke.gd"
+          set +e
+          OUTPUT="$("$GODOT_BIN" --headless --path "$PWD" --script "$PWD/tests/godot_smoke.gd" 2>&1)"
+          STATUS=$?
+          set -e
+          printf '%s\n' "$OUTPUT"
+          if [ "$STATUS" -ne 0 ]; then
+            printf '%s\n' "$OUTPUT" | while IFS= read -r line; do
+              printf '::error::%s\n' "$line"
+            done
+          fi
+          exit "$STATUS"
 
       - name: Export and verify debug APK
         run: |
