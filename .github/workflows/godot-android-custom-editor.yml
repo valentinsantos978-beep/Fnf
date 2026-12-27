@@ -69,13 +69,30 @@ jobs:
             echo "PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           } >> "$GITHUB_ENV"
 
+      - name: Inspect Android build prerequisites
+        run: |
+          set -euxo pipefail
+          cd "$GODOT_SOURCE"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls -la "$ANDROID_HOME" "$ANDROID_HOME/ndk"
+          ls -la "$ANDROID_HOME/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
+          java -version
+          scons --version
+
       - name: Build Android editor
         run: |
-          set -euo pipefail
           cd "$GODOT_SOURCE"
           export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-17-temurin}"
           scons platform=android arch=arm64 production=yes target=editor \
-            generate_apk=yes -j2
+            generate_apk=yes -j2 2>&1 | tee build-custom-editor.log
+          status="${PIPESTATUS[0]}"
+          echo "SCONS_EXIT=$status"
+          if [ "$status" -ne 0 ]; then
+            tail -n 100 build-custom-editor.log | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+          fi
+          test "$status" -eq 0
           find bin/android_editor_builds -maxdepth 1 -type f -name '*.apk' -print
 
       - name: Verify editor APK
