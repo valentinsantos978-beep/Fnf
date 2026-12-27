@@ -36,6 +36,11 @@ jobs:
           echo "GODOT_COMMIT=$(git -C "$RUNNER_TEMP/godot" rev-parse HEAD)" >> "$GITHUB_ENV"
           echo "GODOT_SOURCE=$RUNNER_TEMP/godot" >> "$GITHUB_ENV"
 
+      - name: Configure Android editor for phone layout
+        run: |
+          set -euo pipefail
+          python3 core_six_android/core-six/patch_android_editor.py "$GODOT_SOURCE"
+
       - name: Install Android SDK
         run: |
           set -euo pipefail
@@ -191,13 +196,13 @@ jobs:
           sha256sum "$APK"
           stat -c '%s bytes' "$APK"
           mkdir -p build
-          cp "$APK" build/Godot-core-six-android-editor.apk
+          cp "$APK" build/Godot-core-six-android-editor-v2.apk
 
       - name: Upload custom editor APK
         uses: actions/upload-artifact@v6
         with:
-          name: godot-core-six-android-editor
-          path: build/Godot-core-six-android-editor.apk
+          name: godot-core-six-android-editor-v2
+          path: build/Godot-core-six-android-editor-v2.apk
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
@@ -207,13 +212,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="core-six-android-editor"
-          apk="build/Godot-core-six-android-editor.apk"
+          tag="core-six-android-editor-v2"
+          apk="build/Godot-core-six-android-editor-v2.apk"
           if gh release view "$tag" > /dev/null 2>&1; then
             gh release upload "$tag" "$apk" --clobber
           else
             gh release create "$tag" "$apk" \
               --title "Godot CoreSix Android editor" \
-              --notes "Custom Godot Android editor APK. Compiled artifact; Android runtime validation is still required."
+              --notes "Custom Godot Android editor APK with phone layout fixes: 100% automatic editor scale and landscape orientation. Compiled artifact; Android runtime validation is still required."
           fi
           gh release view "$tag"
