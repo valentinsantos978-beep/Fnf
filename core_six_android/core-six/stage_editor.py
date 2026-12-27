@@ -20,6 +20,11 @@ EXPECTED_LIBRARIES = {
     "libgodot-pocketpy.android.template_release.arm64.so",
     "liblibram.android.arm64.so",
 }
+EXPECTED_DESCRIPTORS = {
+    "lua.gdextension",
+    "python.gdextension",
+    "javascript.gdextension",
+}
 
 
 def main() -> None:
@@ -34,6 +39,10 @@ def main() -> None:
     missing = EXPECTED_LIBRARIES - libraries.keys()
     if missing:
         raise SystemExit(f"Missing Android libraries: {sorted(missing)}")
+    descriptors = {path.name: path for path in CONFIG_SOURCE.glob("*.gdextension")}
+    missing_descriptors = EXPECTED_DESCRIPTORS - descriptors.keys()
+    if missing_descriptors:
+        raise SystemExit(f"Missing GDExtension descriptors: {sorted(missing_descriptors)}")
 
     editor = godot_source / "platform" / "android" / "java" / "editor"
     java_dir = editor / "src" / "main" / "java" / "org" / "godotengine" / "editor"
@@ -44,8 +53,8 @@ def main() -> None:
     asset_libraries_dir.mkdir(parents=True, exist_ok=True)
 
     shutil.copy2(PLUGIN_SOURCE, java_dir / PLUGIN_SOURCE.name)
-    for config in CONFIG_SOURCE.glob("*.gdextension"):
-        shutil.copy2(config, assets_dir / config.name)
+    for name in EXPECTED_DESCRIPTORS:
+        shutil.copy2(descriptors[name], assets_dir / name)
     for name in EXPECTED_LIBRARIES:
         shutil.copy2(libraries[name], asset_libraries_dir / name)
 

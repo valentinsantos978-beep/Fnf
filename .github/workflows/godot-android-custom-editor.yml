@@ -100,9 +100,20 @@ jobs:
         run: |
           set -euo pipefail
           python3 core_six_android/core-six/stage_editor.py "$GODOT_SOURCE" "$RUNNER_TEMP/core-six-payload"
-          READELF="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          LLVM_BIN="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          READELF="$LLVM_BIN/llvm-readelf"
+          NM="$LLVM_BIN/llvm-nm"
           for library in "$GODOT_SOURCE/platform/android/java/editor/src/main/assets/core_six/libs/"*.so; do
             "$READELF" -h "$library" | grep -q 'AArch64'
+            case "${library##*/}" in
+              *luagdextension*) symbol=luagdextension_entrypoint ;;
+              *godot-pocketpy*) symbol=godot_pocketpy_library_init ;;
+              *libram*) symbol=libram_library_init ;;
+              *) echo "Unknown CoreSix library: $library" >&2; exit 1 ;;
+            esac
+            "$NM" -D --defined-only "$library" | grep -Eq "[[:space:]]${symbol}$"
+            echo "::notice title=CoreSix runtime::${library##*/} exports $symbol"
+            "$READELF" -d "$library" | grep '(NEEDED)' || true
           done
 
       - name: Inspect Android build prerequisites
@@ -142,6 +153,8 @@ jobs:
           test -n "$APK"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/36.1.0/aapt" dump badging "$APK" | sed -n '1,8p'
+          "$ANDROID_HOME/build-tools/36.1.0/aapt" dump xmltree "$APK" AndroidManifest.xml | grep -A 3 -B 1 'org.godotengine.plugin.v2.CoreSix'
           for entry in \
             assets/core_six/lua.gdextension \
             assets/core_six/python.gdextension \
@@ -151,6 +164,21 @@ jobs:
             assets/core_six/libs/libgodot-pocketpy.android.template_release.arm64.so \
             assets/core_six/libs/liblibram.android.arm64.so; do
             unzip -Z1 "$APK" | grep -Fqx "$entry"
+          done
+          LLVM_BIN="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for entry in \
+            assets/core_six/libs/libluagdextension.android.template_debug.arm64.so \
+            assets/core_six/libs/libgodot-pocketpy.android.template_release.arm64.so \
+            assets/core_six/libs/liblibram.android.arm64.so; do
+            extracted="$RUNNER_TEMP/apk-$(basename "$entry")"
+            unzip -p "$APK" "$entry" > "$extracted"
+            case "${entry##*/}" in
+              *luagdextension*) symbol=luagdextension_entrypoint ;;
+              *godot-pocketpy*) symbol=godot_pocketpy_library_init ;;
+              *libram*) symbol=libram_library_init ;;
+            esac
+            "$LLVM_BIN/llvm-readelf" -h "$extracted" | grep -q 'AArch64'
+            "$LLVM_BIN/llvm-nm" -D --defined-only "$extracted" | grep -Eq "[[:space:]]${symbol}$"
           done
           sha256sum "$APK"
           stat -c '%s bytes' "$APK"
