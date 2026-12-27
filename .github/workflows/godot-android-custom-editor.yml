@@ -101,7 +101,7 @@ jobs:
           set -euo pipefail
           python3 core_six_android/core-six/stage_editor.py "$GODOT_SOURCE" "$RUNNER_TEMP/core-six-payload"
           READELF="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
-          for library in "$GODOT_SOURCE/platform/android/java/editor/src/main/jniLibs/arm64-v8a/"*.so; do
+          for library in "$GODOT_SOURCE/platform/android/java/editor/src/main/assets/core_six/libs/"*.so; do
             "$READELF" -h "$library" | grep -q 'AArch64'
           done
 
@@ -146,10 +146,10 @@ jobs:
             assets/core_six/lua.gdextension \
             assets/core_six/python.gdextension \
             assets/core_six/javascript.gdextension \
-            lib/arm64-v8a/libluagdextension.android.template_debug.arm64.so \
-            lib/arm64-v8a/libluagdextension.android.template_release.arm64.so \
-            lib/arm64-v8a/libgodot-pocketpy.android.template_release.arm64.so \
-            lib/arm64-v8a/liblibram.android.arm64.so; do
+            assets/core_six/libs/libluagdextension.android.template_debug.arm64.so \
+            assets/core_six/libs/libluagdextension.android.template_release.arm64.so \
+            assets/core_six/libs/libgodot-pocketpy.android.template_release.arm64.so \
+            assets/core_six/libs/liblibram.android.arm64.so; do
             unzip -Z1 "$APK" | grep -Fqx "$entry"
           done
           sha256sum "$APK"

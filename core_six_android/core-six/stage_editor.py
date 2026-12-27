@@ -7,8 +7,8 @@ from pathlib import Path
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
-PLUGIN_SOURCE = REPOSITORY_ROOT / "android" / "core-six" / "CoreSixPlugin.java"
-CONFIG_SOURCE = REPOSITORY_ROOT / "android" / "core-six" / "configs"
+PLUGIN_SOURCE = REPOSITORY_ROOT / "core_six_android" / "core-six" / "CoreSixPlugin.java"
+CONFIG_SOURCE = REPOSITORY_ROOT / "core_six_android" / "core-six" / "configs"
 MANIFEST_ENTRY = (
     '        <meta-data\n'
     '            android:name="org.godotengine.plugin.v2.CoreSix"\n'
@@ -38,16 +38,16 @@ def main() -> None:
     editor = godot_source / "platform" / "android" / "java" / "editor"
     java_dir = editor / "src" / "main" / "java" / "org" / "godotengine" / "editor"
     assets_dir = editor / "src" / "main" / "assets" / "core_six"
-    jni_dir = editor / "src" / "main" / "jniLibs" / "arm64-v8a"
+    asset_libraries_dir = assets_dir / "libs"
     java_dir.mkdir(parents=True, exist_ok=True)
     assets_dir.mkdir(parents=True, exist_ok=True)
-    jni_dir.mkdir(parents=True, exist_ok=True)
+    asset_libraries_dir.mkdir(parents=True, exist_ok=True)
 
     shutil.copy2(PLUGIN_SOURCE, java_dir / PLUGIN_SOURCE.name)
     for config in CONFIG_SOURCE.glob("*.gdextension"):
         shutil.copy2(config, assets_dir / config.name)
     for name in EXPECTED_LIBRARIES:
-        shutil.copy2(libraries[name], jni_dir / name)
+        shutil.copy2(libraries[name], asset_libraries_dir / name)
 
     licenses = payload / "licenses"
     if licenses.is_dir():
