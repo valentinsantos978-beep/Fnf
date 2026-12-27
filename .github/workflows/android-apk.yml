@@ -127,6 +127,10 @@ jobs:
             printf '%s\n' "$OUTPUT" | while IFS= read -r line; do
               printf '::error::%s\n' "$line"
             done
+          else
+            printf '%s\n' "$OUTPUT" | tail -n 1 | while IFS= read -r line; do
+              printf '::notice::%s\n' "$line"
+            done
           fi
           exit "$STATUS"
 
@@ -141,6 +145,7 @@ jobs:
           ls -lh build/SimpleLangsDemo-debug.apk
           APK_SHA256="$(sha256sum build/SimpleLangsDemo-debug.apk | cut -d ' ' -f1)"
           APK_SIZE="$(stat -c '%s' build/SimpleLangsDemo-debug.apk)"
+          printf '::notice title=APK::SHA-256=%s;tamanho=%s bytes\n' "$APK_SHA256" "$APK_SIZE"
           {
             echo "## APK gerado"
             echo "- Arquivo: build/SimpleLangsDemo-debug.apk"

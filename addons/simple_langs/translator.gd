@@ -493,7 +493,7 @@ func _c_sequence(indent: int, expect_close: bool) -> void:
 			if not collected.is_empty():
 				_c_statement(collected, indent)
 			if expect_close:
-				_fail("Chave de bloco nao foi fechada", int(tokens[0].get("line", 1)))
+				_fail("Chave de bloco nao foi fechada", int(tokens[tokens.size() - 1].get("line", 1)))
 			return
 		var delimiter: Dictionary = tokens[pos]
 		if _is_sym(delimiter, ";"):
@@ -875,7 +875,7 @@ func _lua_condition(arr: Array, _keyword: String, terminator: String) -> Array:
 		if _is_word(arr[i], terminator):
 			index = i
 	if index <= 1 or index != arr.size() - 1:
-		_fail("Use condicao followed by " + terminator, int(arr[0].get("line", 1)))
+		_fail("Use uma condicao seguida de " + terminator, int(arr[0].get("line", 1)))
 		return []
 	return _sub(arr, 1, index)
 

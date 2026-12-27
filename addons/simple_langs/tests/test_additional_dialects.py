@@ -130,6 +130,12 @@ def test_lua_while_and_local_without_value():
     check(says(host) == [[0], [1]], "Lua: while executa corretamente")
 
 
+def test_c_void_event_parameter():
+    core, host = run('void on_start(void) {\n    puts("ok");\n}\n', "c")
+    check(core.last_error == "", "C: void no evento sem erro: " + core.last_error)
+    check(says(host) == [["ok"]], "C: void no evento nao vira argumento")
+
+
 def test_unsupported_syntax_has_explicit_error():
     core = SimpleLangRef("lua", MockHost())
     ok = core.parse('function on_start()\n    repeat\n        print("x")\n    until true\nend\n')

@@ -407,6 +407,8 @@ def _function_or_event(tokens, writer, indent):
     line = name_token["line"]
     event = EVENT_WORDS.get(name.lower())
     if event:
+        if len(inner) == 1 and _is_word(inner[0], "void"):
+            inner = []
         args = _normal_expression(inner)
         writer.emit([_word(w, line) for w in event] + args, indent, line, True)
         return

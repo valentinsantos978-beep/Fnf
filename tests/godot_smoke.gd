@@ -33,6 +33,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_test_cores()
+	_test_void_event()
 	if not failures.is_empty():
 		_finish()
 		return
@@ -91,6 +92,20 @@ func _test_cores() -> void:
 		var expected: String = "cpp" if path.get_extension() in ["cpp", "cc", "cxx"] else path.get_extension()
 		if SimpleLangDialects.detect_from_path(path) != expected:
 			failures.append("deteccao invalida para " + path)
+
+
+func _test_void_event() -> void:
+	var host := Host.new()
+	var core = CoreScript.new("c", host)
+	checked += 1
+	if not core.load_text("void on_start(void) { puts(\"ok\"); }"):
+		failures.append("C void event: " + core.last_error)
+	else:
+		core.start()
+		core.tick(0.0)
+		if not core.last_error.is_empty() or host.actions.size() != 1:
+			failures.append("C void event executou incorretamente")
+	host.free()
 
 
 func _check_scene_errors(scene, dimension: String) -> void:

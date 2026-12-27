@@ -16,14 +16,16 @@ GDScript:
 - **Lua** (`.lua`), id `lua`: subconjunto didático traduzido para a VM.
 
 MiniPython, MiniJavaScript, C, C++ e Lua não são implementações completas desses
-languages. C/C++ não são compilados nativamente e Lua não traz um runtime Lua
+linguagens. C/C++ não são compilados nativamente e Lua não traz um runtime Lua
 completo. O tradutor DidacticTranslator aceita o subconjunto documentado nos
 exemplos e reporta erro com linha para construções não suportadas. Todos os
 dialetos compartilham o mesmo parser, a mesma máquina virtual, variáveis,
 funções, eventos e ações do Godot.
 
 O addon está em `addons/simple_langs/` e não precisa ser recompilado para ser usado
-em um projeto Godot 4.
+em um projeto Godot 4. A execução de C/C++ como código nativo e de Lua como runtime
+completo exige a etapa posterior de Godot personalizado/GDExtension; ela não está
+incluída neste APK.
 
 ## Início rápido
 
@@ -62,7 +64,7 @@ cria os objetos 2D/3D sem depender de imagens ou modelos externos.
 - [TUTORIAL_PROGRAMACAO.txt](TUTORIAL_PROGRAMACAO.txt): fundamentos de
   programação, tipos, operadores, escopo, loops, funções, eventos e depuração.
 - [TUTORIAL_LINGUAGENS.txt](TUTORIAL_LINGUAGENS.txt): referência de instalação,
-  sintaxe, comandos, funções e limites dos quatro dialetos.
+  sintaxe, comandos, funções e limites dos dialetos originais.
 - [TUTORIAL_PROJETOS.txt](TUTORIAL_PROJETOS.txt): contador, colisão, pontuação com
   timer e ação personalizada de pulo.
 - [GUIA_COMPILAR_APK.txt](GUIA_COMPILAR_APK.txt): requisitos e comandos para
@@ -78,7 +80,7 @@ python3 addons/simple_langs/tests/test_additional_dialects.py
 ```
 
 O workflow Android também executa `tests/godot_smoke.gd` com o Godot headless:
- ele carrega os exemplos, executa a VM e abre as cenas 2D/3D antes de exportar.
+ele carrega os exemplos, executa a VM e abre as cenas 2D/3D antes de exportar.
 A referência Python e o lint não substituem esse teste de integração.
 
 ## Android
@@ -96,7 +98,7 @@ localmente, configurar SDK/NDK e usar `adb`.
 ## Módulo nativo opcional
 
 `native/simple_langs/` contém um módulo C++ opcional que registra a classe
-`SimpleLang` e expõe os catálogos das quatro linguagens. Para usá-lo em um build,
+`SimpleLang` e expõe os catálogos dos sete dialetos. Para usá-lo em um build,
 copie essa pasta para `Godot/modules/simple_langs/` no clone local. O interpretador
 usado pelo nó continua sendo o addon GDScript. Para um projeto comum, copiar o
 addon é suficiente; recompilar o motor não é necessário.
