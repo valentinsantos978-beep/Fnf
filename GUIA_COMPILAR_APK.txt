@@ -8,13 +8,15 @@ O projeto pode ser exportado para Android em um ambiente Godot configurado. O
 addon usa GDScript e não exige recompilar o motor para executar as quatro
 linguagens.
 
-Neste workspace NÃO foi gerado um APK. Também não há um teste de integração no
-motor Godot nem um teste em dispositivo Android concluído. O clone em Godot/ é
-apenas código-fonte local; não fornece, por si só, templates de exportação ou uma
-conjunto de ferramentas Android pronta.
+O workflow .github/workflows/android-apk.yml foi executado no GitHub Actions e
+gerou o artefato simple-langs-android-debug com SimpleLangsDemo-debug.apk. A
+exportação headless e a verificação da assinatura com apksigner foram concluídas
+com sucesso. O APK é de debug; não houve instalação ou teste em dispositivo
+Android, nem um teste de execução interativa da cena.
 
 Os comandos abaixo são um roteiro para uma máquina com editor, templates, JDK e
-Android SDK configurados. Não execute-os como se já tivessem sido validados aqui.
+Android SDK configurados. O build pelo Actions é a via validada; os comandos
+locais não foram executados neste workspace.
 
 
 ================================================================================
@@ -24,9 +26,10 @@ Android SDK configurados. Não execute-os como se já tivessem sido validados aq
 1.1 Editor Godot compatível
 
 Use o executavel do EDITOR Godot 4, não apenas o executavel de tempo de execução.
-O arquivo project.godot declara config/features com "4.9" e "GL Compatibility".
+O arquivo project.godot declara config/features com "4.8" e "GL Compatibility".
+O workflow usa Godot 4.8-stable e importou/exportou este projeto em modo headless.
 Use uma versão compatível com esse projeto; se o editor informar incompatibilidade,
-siga a versão solicitada por ele. Não foi testado aqui qual versão abriu esta cena.
+siga a versão solicitada por ele.
 
 O editor precisa oferecer os comandos --import, --export-debug e --export-release.
 Os templates de exportação devem ser da mesma versão do editor.
@@ -305,9 +308,10 @@ STATUS NESTE WORKSPACE
 - Addon GDScript e referência Python: implementados para pt/en/py/js.
 - Referência Python, parser dos scripts GDScript e sintaxe C++ do módulo: verificados
   separadamente; isto não é um build completo do motor.
-- Tempo de execução no motor Godot e integração Android: não testados aqui.
-- Nenhum APK foi gerado. Para produzi-lo, siga as seções 3 a 6 em uma máquina
-  configurada e verifique o resultado com adb e apksigner.
+- Build Android pelo GitHub Actions: concluído; artefato simple-langs-android-debug
+  publicado com SimpleLangsDemo-debug.apk e assinatura debug verificada.
+- Tempo de execução interativo da cena e instalação em dispositivo Android: não
+  testados aqui. Para instalar localmente, use adb e verifique com apksigner.
 
 ================================================================================
 FIM DO GUIA DE APK

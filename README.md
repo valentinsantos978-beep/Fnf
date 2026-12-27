@@ -70,13 +70,15 @@ execução do Godot.
 
 ## Android
 
-Para gerar um APK em uma máquina configurada, instale o editor Godot 4 com os
-templates Android, JDK 17 e Android SDK, crie um preset Android e use o comando
-`--export-release` ou `--export-debug`. Consulte o guia completo para SDK, NDK,
-filtros de arquivos e instalação com `adb`.
+O workflow [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml)
+gera um APK de debug com Godot 4.8, JDK 17 e Android SDK no GitHub Actions. O
+artefato se chama `simple-langs-android-debug` e contém
+`SimpleLangsDemo-debug.apk`, com assinatura verificada pelo `apksigner`. Na página
+**Actions > Android APK**, baixe o artefato `simple-langs-android-debug`.
 
-Nenhum APK foi gerado e nenhum teste de integração Android foi executado neste
-workspace.
+A exportação pelo Actions foi concluída com sucesso. O APK ainda não foi instalado
+ou testado em um dispositivo Android; consulte o guia completo para compilar
+localmente, configurar SDK/NDK e usar `adb`.
 
 ## Módulo nativo opcional
 
