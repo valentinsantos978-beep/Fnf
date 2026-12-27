@@ -78,7 +78,7 @@ jobs:
           echo "::warning::Swappy archive entries: $(zipinfo -1 "$SWAPPY_ZIP" | tr '\n' ' ')"
           unzip -t "$SWAPPY_ZIP"
           unzip_status=0
-          unzip -q "$SWAPPY_ZIP" -d "$SWAPPY_DIR" > "$RUNNER_TEMP/swappy-unzip.log" 2>&1 || unzip_status=$?
+          unzip -oq "$SWAPPY_ZIP" -d "$SWAPPY_DIR" > "$RUNNER_TEMP/swappy-unzip.log" 2>&1 || unzip_status=$?
           while IFS= read -r line; do
             echo "::warning::Swappy unzip: $line"
           done < "$RUNNER_TEMP/swappy-unzip.log"
@@ -109,8 +109,12 @@ jobs:
           status="${PIPESTATUS[0]}"
           echo "SCONS_EXIT=$status"
           if [ "$status" -ne 0 ]; then
-            tail -n 100 build-custom-editor.log | while IFS= read -r line; do
-              echo "::error::$line"
+            echo "::error::SCONS_EXIT=$status"
+            echo "::error::Build log lines: $(wc -l < build-custom-editor.log)"
+            df -h .
+            free -h
+            tail -n 40 build-custom-editor.log | while IFS= read -r line; do
+              echo "::error::BUILD_LOG:$line"
             done
           fi
           test "$status" -eq 0
