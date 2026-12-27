@@ -16,10 +16,10 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
@@ -124,9 +124,18 @@ jobs:
           "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --verbose \
             build/SimpleLangsDemo-debug.apk
           ls -lh build/SimpleLangsDemo-debug.apk
+          APK_SHA256="$(sha256sum build/SimpleLangsDemo-debug.apk | cut -d ' ' -f1)"
+          APK_SIZE="$(stat -c '%s' build/SimpleLangsDemo-debug.apk)"
+          {
+            echo "## APK gerado"
+            echo "- Arquivo: build/SimpleLangsDemo-debug.apk"
+            echo "- Tamanho: $APK_SIZE bytes"
+            echo "- SHA-256: $APK_SHA256"
+            echo "- Assinatura: verificada com apksigner"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: simple-langs-android-debug
           path: build/SimpleLangsDemo-debug.apk
