@@ -1,0 +1,100 @@
+name: Godot Android Custom Editor
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - arena/e405de62-fnf
+    paths:
+      - .github/workflows/godot-android-custom-editor.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build-custom-editor:
+    name: Build Godot Android editor from source
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Python and SCons
+        run: |
+          set -euo pipefail
+          python3 -m pip install --user 'scons==4.10.1'
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Download Godot source
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch 4.8-stable \
+            https://github.com/godotengine/godot.git "$RUNNER_TEMP/godot"
+          echo "GODOT_COMMIT=$(git -C "$RUNNER_TEMP/godot" rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "GODOT_SOURCE=$RUNNER_TEMP/godot" >> "$GITHUB_ENV"
+
+      - name: Install Android SDK
+        run: |
+          set -euo pipefail
+          export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          mkdir -p "$ANDROID_HOME/cmdline-tools" "$RUNNER_TEMP/android-cli"
+          curl -fL --retry 3 \
+            -o "$RUNNER_TEMP/android-commandline-tools.zip" \
+            "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+          unzip -q "$RUNNER_TEMP/android-commandline-tools.zip" -d "$RUNNER_TEMP/android-cli"
+          test -d "$RUNNER_TEMP/android-cli/cmdline-tools"
+          mv "$RUNNER_TEMP/android-cli/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          set +o pipefail
+          yes | sdkmanager --licenses
+          set -o pipefail
+          sdkmanager "platform-tools" "build-tools;36.1.0" "platforms;android-36" \
+            "ndk;29.0.14206865"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          test -x "$ANDROID_HOME/build-tools/36.1.0/apksigner"
+          test -d "$ANDROID_HOME/ndk/29.0.14206865"
+          {
+            echo "ANDROID_HOME=$ANDROID_HOME"
+            echo "ANDROID_SDK_ROOT=$ANDROID_HOME"
+            echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/29.0.14206865"
+            echo "ANDROID_NDK=$ANDROID_HOME/ndk/29.0.14206865"
+            echo "PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          } >> "$GITHUB_ENV"
+
+      - name: Build Android editor
+        run: |
+          set -euo pipefail
+          cd "$GODOT_SOURCE"
+          export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-17-temurin}"
+          scons platform=android arch=arm64 production=yes target=editor \
+            generate_apk=yes -j2
+          find bin/android_editor_builds -maxdepth 1 -type f -name '*.apk' -print
+
+      - name: Verify editor APK
+        run: |
+          set -euo pipefail
+          APK="$(find "$GODOT_SOURCE/bin/android_editor_builds" -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --verbose "$APK"
+          sha256sum "$APK"
+          stat -c '%s bytes' "$APK"
+          mkdir -p build
+          cp "$APK" build/Godot-custom-android-editor.apk
+
+      - name: Upload custom editor APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: godot-custom-android-editor
+          path: build/Godot-custom-android-editor.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
