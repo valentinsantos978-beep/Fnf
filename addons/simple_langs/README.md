@@ -1,6 +1,6 @@
 # Simple Langs para Godot 4
 
-Quatro linguagens simples além do GDScript:
+Sete dialetos simples além do GDScript:
 
 - **Portugol Game** (`.pgf`), id `pt`: `definir`, `se`, `enquanto`, `dizer` etc.
 - **EasyScript** (`.es`), id `en`: `set`, `if`, `while`, `say` etc.
@@ -8,17 +8,26 @@ Quatro linguagens simples além do GDScript:
   em Python, usando `def`, `print` e indentação.
 - **MiniJavaScript** (`.mjs`), id `js`: subconjunto didático com sintaxe
   inspirada em JavaScript, usando chaves, `function` e `console.log`.
+- **C** (`.c`), id `c`: subconjunto didático com funções, declarações, `if`,
+  `while` e `for` clássico.
+- **C++** (`.cpp`, `.cc`, `.cxx`), id `cpp`: além do subconjunto de C, aceita
+  `for (tipo nome : {valores})`.
+- **Lua** (`.lua`), id `lua`: funções, `local`, `if`/`elseif`/`else`, `while` e
+  `for` numérico ou `ipairs`.
 
-MiniPython e MiniJavaScript não são implementações completas do Python ou do
-JavaScript. As quatro linguagens usam o mesmo núcleo de interpretador.
+Esses três últimos são tradutores didáticos para a sintaxe canônica EasyScript.
+Não são compiladores C/C++ nem um runtime Lua completo; construções não
+suportadas geram erro com a linha original. Os sete dialetos usam o mesmo núcleo
+de interpretador.
 
 ## Uso rápido
 
 1. Copie esta pasta para `addons/simple_langs` no seu projeto Godot 4.
 2. Crie um nó filho do objeto que será controlado e anexe
    `res://addons/simple_langs/simple_script.gd` a esse nó.
-3. Defina `Source File` para um `.pgf`, `.es`, `.mip` ou `.mjs`. Se estiver usando
-   `Script Text`, escolha `Dialect Id` = `pt`, `en`, `py` ou `js`.
+3. Defina `Source File` para um `.pgf`, `.es`, `.mip`, `.mjs`, `.c`, `.cpp` ou
+   `.lua`. Se estiver usando `Script Text`, escolha `Dialect Id` = `pt`, `en`,
+   `py`, `js`, `c`, `cpp` ou `lua`.
 4. Mantenha `Target Path` como `..` quando o SimpleScript for filho do alvo.
 5. Deixe `Auto Start` ligado.
 
@@ -32,6 +41,11 @@ Exemplos prontos:
 - `examples/exemplo.es`
 - `examples/exemplo.mip`
 - `examples/exemplo.mjs`
+- `examples/exemplo.c`
+- `examples/exemplo.cpp`
+- `examples/exemplo.lua`
+
+Os exemplos 2D/3D da galeria estão na pasta `examples/` da raiz do repositório.
 
 O tutorial completo está em `TUTORIAL_LINGUAGENS.txt` na raiz do repositório.
 Fundamentos de programação estão em `TUTORIAL_PROGRAMACAO.txt` e projetos
@@ -84,11 +98,12 @@ Na raiz do repositório:
 
 ```sh
 python3 addons/simple_langs/tests/test_language.py
+python3 addons/simple_langs/tests/test_additional_dialects.py
 ```
 
 A referência em Python permite testar o parser e a VM sem o executável do Godot.
-A sintaxe dos scripts GDScript pode ser verificada com `gdtoolkit`. Não há teste
-de integração no runtime Godot neste workspace.
+A sintaxe dos scripts GDScript pode ser verificada com `gdtoolkit`. O workflow
+Android executa ainda o smoke test real em `tests/godot_smoke.gd`.
 
 ## Módulo nativo opcional
 

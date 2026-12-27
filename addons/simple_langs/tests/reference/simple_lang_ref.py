@@ -9,6 +9,12 @@ Uso:
     from simple_lang_ref import SimpleLangRef, MockHost
 """
 
+try:
+    from .translators import translate
+except ImportError:
+    from translators import translate
+
+
 DIALECTS = {
     "pt": {
         "name": "Portugol Game",
@@ -459,7 +465,14 @@ class SimpleLangRef:
         self._start_pending = False
         self.last_error = ""
         self.last_error_line = -1
-        if self.dialect_id == "js":
+        if self.dialect_id in ("c", "cpp", "lua"):
+            translated = translate(self.dialect_id, text)
+            if not translated["ok"]:
+                self._set_error(translated.get("line", 0), translated.get("error", "Traducao invalida"))
+                return False
+            self.dialect = DIALECTS["en"]
+            lines = self._prepare_lines(translated["text"])
+        elif self.dialect_id == "js":
             lines = self._prepare_js_lines(text)
         else:
             lines = self._prepare_lines(text)

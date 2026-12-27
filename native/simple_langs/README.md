@@ -1,16 +1,20 @@
 # SimpleLangs - módulo nativo opcional
 
 Este módulo registra a classe nativa `SimpleLang` no Godot compilado a partir
-deste clone. Ela expõe o catálogo das quatro linguagens didáticas:
+deste clone. Ela expõe o catálogo dos sete dialetos didáticos:
 
 - **Portugol Game** (`.pgf`), id `pt`.
 - **EasyScript** (`.es`), id `en`.
 - **MiniPython** (`.mip`), id `py`.
 - **MiniJavaScript** (`.mjs`), id `js`.
+- **C** (`.c`), id `c`.
+- **C++** (`.cpp`, `.cc`, `.cxx`), id `cpp`.
+- **Lua** (`.lua`), id `lua`.
 
 A API inclui nomes, extensões, eventos, palavras-chave, comandos, funções e
-detecção da linguagem pelo caminho do arquivo. MiniPython e MiniJavaScript são
-subconjuntos didáticos, não implementações completas do Python ou JavaScript.
+detecção da linguagem pelo caminho do arquivo. Todos são subconjuntos didáticos;
+C/C++ e Lua são traduzidos pelo addon para a VM, não compilados nativamente nem
+executados por um runtime Lua completo.
 
 O interpretador completo e o nó `SimpleScript` ficam em
 `addons/simple_langs/`. Assim, um projeto comum não precisa recompilar o Godot:

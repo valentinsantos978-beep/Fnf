@@ -1,11 +1,12 @@
 class_name SimpleLangDialects
 extends RefCounted
-## Tabelas de palavras-chave das quatro linguagens suportadas.
+## Tabelas de palavras-chave das linguagens didaticas suportadas.
 ##
 ## "pt" = Portugol Game  (.pgf)  - linguagem em portugues, feita para iniciantes.
 ## "en" = EasyScript     (.es)   - linguagem minimalista em ingles.
 ## "py" = MiniPython     (.mip)  - subconjunto didactico com sintaxe de Python.
 ## "js" = MiniJavaScript (.mjs)  - subconjunto didactico com sintaxe de JavaScript.
+## "c", "cpp" e "lua" usam o tradutor didactico para o mesmo nucleo.
 ##
 ## Todas as palavras de uma linguagem sao traduzidas para um token canônico
 ## (sempre em ingles). Assim o interpretador so precisa entender um conjunto
@@ -367,9 +368,12 @@ const DIALECTS: Dictionary = {
 static func get_dialect(id: String) -> Dictionary:
 	if DIALECTS.has(id):
 		return DIALECTS[id]
+	# C, C++ e Lua sao traduzidos para EasyScript antes de entrar na VM.
+	if id in ["c", "cpp", "lua"]:
+		return DIALECTS["en"]
 	return DIALECTS["en"]
 
-## Detecta o dialeto pelo nome de arquivo (.pgf, .es, .mip ou .mjs).
+## Detecta o dialeto pelo nome de arquivo, incluindo os dialetos didacticos.
 static func detect_from_path(path: String) -> String:
 	var ext := path.get_extension().to_lower()
 	match ext:
@@ -381,6 +385,12 @@ static func detect_from_path(path: String) -> String:
 			return "py"
 		"mjs":
 			return "js"
+		"c":
+			return "c"
+		"cpp", "cc", "cxx":
+			return "cpp"
+		"lua":
+			return "lua"
 	return ""
 
 ## Retorna true se a palavra (simples) existe na tabela de keywords/comandos.

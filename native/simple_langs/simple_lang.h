@@ -1,7 +1,7 @@
 /**************************************************************************/
 /*  simple_lang.h                                                         */
 /**************************************************************************/
-/* SimpleLangs: catalogo nativo das quatro linguagens didaticas. */
+/* SimpleLangs: catalogo nativo dos sete dialetos didaticos. */
 /**************************************************************************/
 
 #pragma once

@@ -30,6 +30,23 @@ Dictionary SimpleLang::_get_dialect(const String &p_dialect) {
 	Dictionary commands;
 	Dictionary funcs;
 
+	// C, C++ e Lua sao catalogados como dialetos didacticos. O tradutor GDScript
+	// faz a traducao para EasyScript; este modulo nao e um compilador nativo.
+	if (p_dialect == "c" || p_dialect == "cpp" || p_dialect == "lua") {
+		d = _get_dialect("en");
+		if (p_dialect == "c") {
+			d["name"] = "C didactico";
+			d["extension"] = "c";
+		} else if (p_dialect == "cpp") {
+			d["name"] = "C++ didactico";
+			d["extension"] = "cpp";
+		} else {
+			d["name"] = "Lua didactico";
+			d["extension"] = "lua";
+		}
+		return d;
+	}
+
 	if (p_dialect == "pt") {
 		d["name"] = "Portugol Game";
 		d["extension"] = "pgf";
@@ -224,6 +241,9 @@ PackedStringArray SimpleLang::get_dialect_ids() {
 	ids.push_back("en");
 	ids.push_back("py");
 	ids.push_back("js");
+	ids.push_back("c");
+	ids.push_back("cpp");
+	ids.push_back("lua");
 	return ids;
 }
 
@@ -252,6 +272,15 @@ String SimpleLang::detect_dialect(const String &p_path) {
 	}
 	if (extension == "mjs") {
 		return "js";
+	}
+	if (extension == "c") {
+		return "c";
+	}
+	if (extension == "cpp" || extension == "cc" || extension == "cxx") {
+		return "cpp";
+	}
+	if (extension == "lua") {
+		return "lua";
 	}
 	return "";
 }

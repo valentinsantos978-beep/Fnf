@@ -5,8 +5,9 @@ GUIA PARA EXPORTAR O SIMPLE LANGS PARA ANDROID (APK)
 RESUMO E STATUS
 
 O projeto pode ser exportado para Android em um ambiente Godot configurado. O
-addon usa GDScript e não exige recompilar o motor para executar as quatro
-linguagens.
+addon usa GDScript e não exige recompilar o motor para executar os sete
+dialetos. C, C++ e Lua são subconjuntos didáticos traduzidos para a VM; não há
+compilação nativa de C/C++ nem runtime Lua completo neste projeto.
 
 O workflow .github/workflows/android-apk.yml foi executado no GitHub Actions e
 gerou o artefato simple-langs-android-debug com SimpleLangsDemo-debug.apk. A
@@ -140,13 +141,14 @@ importantes para a exportação.
 
 ARQUIVOS COM EXTENSÕES PERSONALIZADAS
 
-O SimpleScript lê .pgf, .es, .mip e .mjs com FileAccess em tempo de execução. Esses
-arquivos não são importados automaticamente como cenas ou imagens.
+O SimpleScript lê .pgf, .es, .mip, .mjs, .c, .cpp, .cc, .cxx e .lua com
+FileAccess em tempo de execução. Esses arquivos não são importados
+automaticamente como cenas ou imagens.
 
 Na aba Resources do preset Android, em Filters to export non-resource
 files/folders, adicione:
 
-    *.pgf,*.es,*.mip,*.mjs
+    *.pgf,*.es,*.mip,*.mjs,*.c,*.cpp,*.cc,*.cxx,*.lua,*.tscn
 
 Como alternativa, use Script Text dentro da cena. Nesse caso o conteúdo fica
 serializado no recurso da cena e não depende desses arquivos avulsos. Os
@@ -263,7 +265,8 @@ controles.
     Compression e reimporte os recursos.
 
 Os scripts não existem dentro do APK
-    Adicione *.pgf,*.es,*.mip,*.mjs aos filtros de arquivos não-resource ou use
+    Adicione *.pgf,*.es,*.mip,*.mjs,*.c,*.cpp,*.cc,*.cxx,*.lua,*.tscn aos
+    filtros de arquivos não-resource ou use
     Script Text. Confira maiúsculas/minúsculas e o prefixo res://.
 
 "Comando desconhecido" no celular
@@ -271,8 +274,8 @@ Os scripts não existem dentro do APK
     custom_actions. O addon GDScript precisa estar incluído no projeto exportado.
 
 Erro de parser ou variável não definida
-    Execute a referência Python e confira a sintaxe do dialeto. MiniPython e
-    MiniJavaScript são subconjuntos, não Python ou JavaScript completos.
+    Execute a referência Python e confira a sintaxe do dialeto. MiniPython,
+    MiniJavaScript, C, C++ e Lua são subconjuntos, não runtimes completos.
 
 Erro no Gradle
     Instale android_source.zip se Use Gradle Build estiver ativado, configure JDK,
@@ -292,7 +295,7 @@ APK de release não assinado
 
 O diretório native/simple_langs/ contém o módulo C++ opcional. Depois de copiado
 para Godot/modules/simple_langs/ no clone local, ele registra a classe nativa
-SimpleLang com os catálogos das quatro linguagens. Ele é opcional para ferramentas
+SimpleLang com os catálogos dos sete dialetos. Ele é opcional para ferramentas
 e builds que consultam o catálogo diretamente pela API do motor.
 
 O interpretador completo e o nó SimpleScript continuam em addons/simple_langs/.
@@ -305,7 +308,8 @@ build e NDK, e não foi testado neste ambiente.
 STATUS NESTE WORKSPACE
 ================================================================================
 
-- Addon GDScript e referência Python: implementados para pt/en/py/js.
+- Addon GDScript e referência Python: pt/en/py/js preservados; c/cpp/lua são
+  dialetos didáticos com tradução para a VM, não scripting nativo completo.
 - Referência Python, parser dos scripts GDScript e sintaxe C++ do módulo: verificados
   separadamente; isto não é um build completo do motor.
 - Build Android pelo GitHub Actions: concluído; artefato simple-langs-android-debug

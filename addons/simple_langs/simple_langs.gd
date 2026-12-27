@@ -1,5 +1,7 @@
 class_name SimpleLangCore
 extends RefCounted
+
+const DidacticTranslator = preload("res://addons/simple_langs/translator.gd")
 ## Nucleo do interpretador de Portugol Game (.pgf), EasyScript (.es),
 ## MiniPython (.mip) e MiniJavaScript (.mjs).
 ##
@@ -65,8 +67,17 @@ func parse(text: String) -> bool:
 	_start_pending = false
 	last_error = ""
 	last_error_line = -1
+	dialect = SimpleLangDialects.get_dialect(dialect_id)
 	var lines: Array = []
-	if dialect_id == "js":
+	if dialect_id in ["c", "cpp", "lua"]:
+		var translator = DidacticTranslator.new()
+		var translated: Dictionary = translator.translate(dialect_id, text)
+		if not translated["ok"]:
+			_set_error(int(translated.get("line", 0)), str(translated.get("error", "Traducao invalida")))
+			return false
+		dialect = SimpleLangDialects.get_dialect("en")
+		lines = translated["lines"]
+	elif dialect_id == "js":
 		lines = _prepare_js_lines(text)
 	else:
 		lines = _prepare_lines(text)

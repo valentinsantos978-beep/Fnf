@@ -1,5 +1,5 @@
 """
-Testes das quatro linguagens didáticas do Simple Langs.
+Testes dos dialetos originais do Simple Langs (pt, en, py e js).
 
 Rode com:
     cd addons/simple_langs/tests

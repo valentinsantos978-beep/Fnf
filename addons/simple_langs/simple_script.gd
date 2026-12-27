@@ -1,8 +1,9 @@
 @tool
 class_name SimpleScript
 extends Node
-## No que executa Portugol Game (.pgf), EasyScript (.es), MiniPython (.mip)
-## e MiniJavaScript (.mjs).
+## No que executa Portugol Game (.pgf), EasyScript (.es), MiniPython (.mip),
+## MiniJavaScript (.mjs) e os dialetos didacticos C (.c), C++ (.cpp) e Lua (.lua).
+## C/C++ e Lua sao subconjuntos traduzidos para a VM, nao compiladores nativos.
 ##
 ## Como usar:
 ##   1. Adicione este no como filho do no que deve ser controlado (ex.: seu personagem).
@@ -20,7 +21,7 @@ signal said(text: String)
 signal action_called(name: String, args: Array)
 
 @export var source_file: String = ""
-@export_enum("pt", "en", "py", "js") var dialect_id: String = ""
+@export_enum("pt", "en", "py", "js", "c", "cpp", "lua") var dialect_id: String = ""
 @export_multiline var script_text: String = ""
 @export var auto_start: bool = true
 @export var run_frame_event: bool = true

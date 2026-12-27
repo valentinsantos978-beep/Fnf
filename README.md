@@ -2,7 +2,7 @@
 
 ## Linguagens simples para Godot 4
 
-Este projeto contém um addon GDScript com quatro linguagens de script além do
+Este projeto contém um addon GDScript com sete dialetos de script além do
 GDScript:
 
 - **Portugol Game** (`.pgf`), id `pt`, com palavras em português.
@@ -11,9 +11,15 @@ GDScript:
   em Python.
 - **MiniJavaScript** (`.mjs`), id `js`: subconjunto didático com sintaxe inspirada
   em JavaScript.
+- **C** (`.c`), id `c`: subconjunto didático traduzido para a VM.
+- **C++** (`.cpp`, `.cc`, `.cxx`), id `cpp`: subconjunto didático traduzido para a VM.
+- **Lua** (`.lua`), id `lua`: subconjunto didático traduzido para a VM.
 
-MiniPython e MiniJavaScript não implementam Python ou JavaScript completos. As
-quatro linguagens compartilham o mesmo parser, a mesma máquina virtual, variáveis,
+MiniPython, MiniJavaScript, C, C++ e Lua não são implementações completas desses
+languages. C/C++ não são compilados nativamente e Lua não traz um runtime Lua
+completo. O tradutor DidacticTranslator aceita o subconjunto documentado nos
+exemplos e reporta erro com linha para construções não suportadas. Todos os
+dialetos compartilham o mesmo parser, a mesma máquina virtual, variáveis,
 funções, eventos e ações do Godot.
 
 O addon está em `addons/simple_langs/` e não precisa ser recompilado para ser usado
@@ -23,13 +29,13 @@ em um projeto Godot 4.
 
 1. Abra a raiz deste repositório no Godot 4. O projeto de demonstração usa
    `project.godot` e `main.tscn`.
-2. Execute `main.tscn`. A cena contém quatro Labels e um SimpleScript para cada
-   linguagem.
+2. Execute `main.tscn`. A galeria permite alternar entre demos 2D e 3D com os
+   sete dialetos e um exemplo de criação de objetos (`spawn`).
 3. Para outro projeto, copie `addons/simple_langs/` para a pasta `addons/` do
    projeto, crie um filho `Node` no objeto controlado e anexe
    `res://addons/simple_langs/simple_script.gd` a esse filho.
-4. Defina `Source File` ou preencha `Script Text`, escolha o dialeto e configure
-   `Target Path`.
+4. Defina `Source File` (`.pgf`, `.es`, `.mip`, `.mjs`, `.c`, `.cpp` ou `.lua`)
+   ou preencha `Script Text`, escolha o dialeto e configure `Target Path`.
 
 Exemplos da demonstração:
 
@@ -44,6 +50,12 @@ Exemplos completos:
 - `addons/simple_langs/examples/exemplo.es`
 - `addons/simple_langs/examples/exemplo.mip`
 - `addons/simple_langs/examples/exemplo.mjs`
+- `addons/simple_langs/examples/exemplo.c`
+- `addons/simple_langs/examples/exemplo.cpp`
+- `addons/simple_langs/examples/exemplo.lua`
+
+Os exemplos de movimento e as cenas estão em `examples/`; `examples/main.gd`
+cria os objetos 2D/3D sem depender de imagens ou modelos externos.
 
 ## Documentação
 
@@ -62,11 +74,12 @@ A referência Python testa o parser e a VM sem exigir o executável do Godot:
 
 ```sh
 python3 addons/simple_langs/tests/test_language.py
+python3 addons/simple_langs/tests/test_additional_dialects.py
 ```
 
-Os três scripts GDScript podem ser verificados com o parser do gdtoolkit. A
-referência e os testes não substituem um teste de integração no tempo de
-execução do Godot.
+O workflow Android também executa `tests/godot_smoke.gd` com o Godot headless:
+ ele carrega os exemplos, executa a VM e abre as cenas 2D/3D antes de exportar.
+A referência Python e o lint não substituem esse teste de integração.
 
 ## Android
 

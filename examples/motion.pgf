@@ -1,0 +1,7 @@
+ao iniciar:
+    definir i = 0
+    enquanto i < 3:
+        mover 12 0
+        girar 5
+        i = i + 1
+    dizer "Portugol Game em 2D e 3D"
