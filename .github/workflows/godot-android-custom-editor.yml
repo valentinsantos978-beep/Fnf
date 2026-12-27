@@ -77,10 +77,8 @@ jobs:
             --pattern godot-swappy.zip --dir "$RUNNER_TEMP"
           echo "::warning::Swappy archive entries: $(zipinfo -1 "$SWAPPY_ZIP" | tr '\n' ' ')"
           unzip -t "$SWAPPY_ZIP"
-          set +e
-          unzip -q "$SWAPPY_ZIP" -d "$SWAPPY_DIR" > "$RUNNER_TEMP/swappy-unzip.log" 2>&1
-          unzip_status=$?
-          set -e
+          unzip_status=0
+          unzip -q "$SWAPPY_ZIP" -d "$SWAPPY_DIR" > "$RUNNER_TEMP/swappy-unzip.log" 2>&1 || unzip_status=$?
           while IFS= read -r line; do
             echo "::warning::Swappy unzip: $line"
           done < "$RUNNER_TEMP/swappy-unzip.log"
