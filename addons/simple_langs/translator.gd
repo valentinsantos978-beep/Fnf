@@ -449,7 +449,7 @@ func _params(arr: Array, line: int) -> Array:
 		var before: Array = _sub(group, 0, default_index) if default_index >= 0 else group
 		var words: Array = []
 		for token in before:
-			if token["t"] == "word" and not _lower(token) in TYPE_WORDS:
+			if token["t"] == "word" and not TYPE_WORDS.has(_lower(token)):
 				words.append(token)
 		if words.is_empty():
 			_fail("Parametro invalido", line)
@@ -572,6 +572,8 @@ func _c_function_or_event(arr: Array, indent: int) -> void:
 	var name: Dictionary = arr[open_index - 1]
 	var line := int(name.get("line", 1))
 	var inner := _sub(arr, open_index + 1, arr.size() - 1)
+	if inner.size() == 1 and _is_word(inner[0], "void"):
+		inner = []
 	var event := _event_words(str(name["v"]))
 	if not event.is_empty():
 		var out: Array = []
@@ -926,7 +928,7 @@ func _lua_for(arr: Array, level: int) -> void:
 	var variable: Dictionary = header[0]
 	if _is_sym(header[1], "="):
 		var values := _split_top(_sub(header, 2, header.size()), ",")
-		if values.size() not in [2, 3] or values[0].is_empty() or values[1].is_empty():
+		if not (values.size() == 2 or values.size() == 3) or values[0].is_empty() or values[1].is_empty():
 			_fail("For numerico Lua usa inicio, fim e passo", line)
 			return
 		var start: Array = values[0]

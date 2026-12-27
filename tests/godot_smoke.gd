@@ -88,7 +88,7 @@ func _test_cores() -> void:
 			failures.append("%s execucao: %s" % [item[1], core.last_error])
 		host.free()
 	for path in ["x.c", "x.cpp", "x.cc", "x.cxx", "x.lua"]:
-		var expected := "cpp" if path.get_extension() in ["cpp", "cc", "cxx"] else path.get_extension()
+		var expected: String = "cpp" if path.get_extension() in ["cpp", "cc", "cxx"] else path.get_extension()
 		if SimpleLangDialects.detect_from_path(path) != expected:
 			failures.append("deteccao invalida para " + path)
 
