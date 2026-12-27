@@ -2,11 +2,6 @@ name: Godot Android Custom Editor
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - arena/e405de62-fnf
-    paths:
-      - .github/workflows/godot-android-custom-editor.yml
 
 permissions:
   contents: read
@@ -72,8 +67,14 @@ jobs:
       - name: Install Swappy frame pacing
         run: |
           set -euo pipefail
-          python3 "$GODOT_SOURCE/misc/scripts/install_swappy_android.py"
-          test -s "$GODOT_SOURCE/thirdparty/swappy-frame-pacing/arm64-v8a/libswappy_static.a"
+          SWAPPY_DIR="$GODOT_SOURCE/thirdparty/swappy-frame-pacing"
+          mkdir -p "$SWAPPY_DIR"
+          curl -fL --retry 3 --retry-all-errors \
+            -o "$RUNNER_TEMP/godot-swappy.zip" \
+            "https://github.com/godotengine/godot-swappy/releases/download/from-source-2025-01-31/godot-swappy.zip"
+          unzip -q "$RUNNER_TEMP/godot-swappy.zip" \
+            'arm64-v8a/libswappy_static.a' -d "$SWAPPY_DIR"
+          test -s "$SWAPPY_DIR/arm64-v8a/libswappy_static.a"
 
       - name: Inspect Android build prerequisites
         run: |
