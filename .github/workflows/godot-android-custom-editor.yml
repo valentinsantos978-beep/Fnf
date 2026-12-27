@@ -82,9 +82,6 @@ jobs:
             echo "PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           } >> "$GITHUB_ENV"
 
-      - name: Build PocketPy Android runtime
-        run: bash core_six_android/core-six/build_pocketpy.sh "$RUNNER_TEMP/core-six-payload"
-
       - name: Install Swappy frame pacing
         env:
           GH_TOKEN: ${{ github.token }}
