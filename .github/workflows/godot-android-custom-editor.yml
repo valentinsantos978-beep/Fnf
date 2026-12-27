@@ -261,7 +261,7 @@ jobs:
       - name: Install AArch64 binutils
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq binutils-aarch64-linux-gnu
+          sudo apt-get install -y -qq binutils-aarch64-linux-gnu llvm
 
       - name: Inspect immutable artifacts
         env:
@@ -290,8 +290,24 @@ jobs:
             echo "Artifact $label dynamic symbols:"
             aarch64-linux-gnu-readelf --dyn-syms --wide "$so" | grep -E 'entry|init|pocketpy' || true
             local symbols
-            symbols=$(aarch64-linux-gnu-nm -D --defined-only "$so" 2>&1 | grep -E 'entry|init|pocketpy' | tr '\n' ' ' | cut -c1-3500 || true)
+            symbols=$(aarch64-linux-gnu-nm -D --defined-only "$so" 2>&1 | grep -F 'godot_pocketpy_library_init' | tr '\n' ' ' | cut -c1-3500 || true)
             echo "::notice title=PocketPy $label symbols::${symbols:-no matching dynamic symbols}"
+            local llvm_nm llvm_output llvm_status
+            llvm_nm=$(command -v llvm-nm || command -v llvm-nm-14 || true)
+            if [ -n "$llvm_nm" ]; then
+              set +e
+              llvm_output=$("$llvm_nm" -D --defined-only "$so" 2>&1)
+              llvm_status=$?
+              set -e
+              echo "llvm-nm=$llvm_nm status=$llvm_status"
+              echo "$llvm_output" | grep -F 'godot_pocketpy_library_init' || true
+              echo "::notice title=PocketPy $label llvm-nm status::$llvm_status; $(printf '%s' "$llvm_output" | grep -F 'godot_pocketpy_library_init' | tr '\n' ' ' | cut -c1-1500)"
+              if [ "$llvm_status" -ne 0 ]; then
+                echo "::notice title=PocketPy $label llvm-nm diagnostic::$(printf '%s' "$llvm_output" | head -c 1500 | tr '\n' ' ')"
+              fi
+            else
+              echo "::notice title=PocketPy $label llvm-nm::not installed"
+            fi
           }
           inspect_artifact 11265018154 a6eabcf937595d4970d360cb959c74961ccaabe49c1914afbf48d47fc17bb5b9 android
           inspect_artifact 11265043209 10d301e3da32e9b109e1b7c8e3c38464c7e6ab912b5e3402da2eecd6b077953f merged
