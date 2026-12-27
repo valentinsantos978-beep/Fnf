@@ -1,0 +1,47 @@
+name: Godot Android Editor
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - arena/e405de62-fnf
+    paths:
+      - .github/workflows/godot-android-editor.yml
+
+permissions:
+  contents: read
+
+jobs:
+  publish-official-editor:
+    name: Publish official Godot 4.8 Android editor APK
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - name: Download and verify official editor APK
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          APK="build/Godot_v4.8-stable_android_editor.apk"
+          curl -fL --retry 3 \
+            -o "$APK" \
+            "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_android_editor.apk"
+          echo "00ca2ea2ba75153bc5177f1a5fb662eacdc58dfab94981d3b712a285dfe08149  $APK" | sha256sum -c -
+          test -s "$APK"
+          APK_SHA256="$(sha256sum "$APK" | cut -d ' ' -f1)"
+          APK_SIZE="$(stat -c '%s' "$APK")"
+          {
+            echo "## Editor Godot oficial"
+            echo "- Arquivo: $APK"
+            echo "- Tamanho: $APK_SIZE bytes"
+            echo "- SHA-256: $APK_SHA256"
+            echo "- Origem: godotengine/godot-builds, release 4.8-stable"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload official editor APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: godot-4.8-android-editor
+          path: build/Godot_v4.8-stable_android_editor.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
