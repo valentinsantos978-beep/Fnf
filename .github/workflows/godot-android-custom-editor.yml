@@ -65,14 +65,19 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Install Swappy frame pacing
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          trap 'status=$?; echo "::error::Swappy install failed at line $LINENO: $BASH_COMMAND (exit $status)"; exit "$status"' ERR
           SWAPPY_DIR="$GODOT_SOURCE/thirdparty/swappy-frame-pacing"
+          SWAPPY_ZIP="$RUNNER_TEMP/godot-swappy.zip"
           mkdir -p "$SWAPPY_DIR"
-          curl -fL --retry 3 --retry-all-errors \
-            -o "$RUNNER_TEMP/godot-swappy.zip" \
-            "https://github.com/godotengine/godot-swappy/releases/download/from-source-2025-01-31/godot-swappy.zip"
-          unzip -q "$RUNNER_TEMP/godot-swappy.zip" -d "$SWAPPY_DIR"
+          gh release download from-source-2025-01-31 --repo godotengine/godot-swappy \
+            --pattern godot-swappy.zip --dir "$RUNNER_TEMP"
+          echo "::warning::Swappy archive entries: $(zipinfo -1 "$SWAPPY_ZIP" | tr '\n' ' ')"
+          unzip -t "$SWAPPY_ZIP"
+          unzip -q "$SWAPPY_ZIP" -d "$SWAPPY_DIR"
           for abi in arm64-v8a armeabi-v7a x86 x86_64; do
             test -s "$SWAPPY_DIR/$abi/libswappy_static.a"
           done
