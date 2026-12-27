@@ -2,6 +2,12 @@ name: Godot Android Custom Editor
 
 on:
   workflow_dispatch:
+    inputs:
+      pocketpy_diagnostic:
+        description: Inspect the pinned PocketPy Android artifacts without building the editor
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -9,6 +15,7 @@ permissions:
 
 jobs:
   build-custom-editor:
+    if: ${{ !inputs.pocketpy_diagnostic }}
     name: Build Godot Android editor from source
     runs-on: ubuntu-22.04
     timeout-minutes: 300
@@ -245,3 +252,46 @@ jobs:
               --notes "Godot 4.7.2 Android editor with bounded touch layout, landscape script mode, quick GDScript project creation, and an embedded language guide. Lua/Python runtimes are bundled for arm64; device validation is still required. JavaScript/TypeScript native runtime is not included because Libram requires Godot 4.8+."
           fi
           gh release view "$tag"
+
+  inspect-pocketpy:
+    if: ${{ inputs.pocketpy_diagnostic }}
+    name: Inspect pinned PocketPy Android artifacts
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Install AArch64 binutils
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq binutils-aarch64-linux-gnu
+
+      - name: Inspect immutable artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          inspect_artifact() {
+            local id="$1"
+            local digest="$2"
+            local label="$3"
+            local dir="/tmp/fnf-pocketpy-$label"
+            rm -rf "$dir"
+            mkdir -p "$dir"
+            gh api "repos/spelltide-games/godot-pocketpy/actions/artifacts/$id/zip" > "$dir/payload.zip"
+            echo "$digest  $dir/payload.zip" | sha256sum -c -
+            unzip -q "$dir/payload.zip" -d "$dir/extracted"
+            local so
+            so=$(find "$dir/extracted" -type f -name 'libgodot-pocketpy.android.template_release.arm64.so' -print -quit)
+            if [ -z "$so" ]; then
+              echo "::error title=PocketPy $label::library not found"
+              return 1
+            fi
+            echo "Artifact $label library: $so"
+            sha256sum "$so"
+            aarch64-linux-gnu-readelf -h "$so" | grep -E 'Class:|Data:|Machine:|Type:'
+            echo "Artifact $label dynamic symbols:"
+            aarch64-linux-gnu-readelf --dyn-syms --wide "$so" | grep -E 'entry|init|pocketpy' || true
+            local symbols
+            symbols=$(aarch64-linux-gnu-nm -D --defined-only "$so" 2>&1 | grep -E 'entry|init|pocketpy' | tr '\n' ' ' | cut -c1-3500 || true)
+            echo "::notice title=PocketPy $label symbols::${symbols:-no matching dynamic symbols}"
+          }
+          inspect_artifact 11265018154 a6eabcf937595d4970d360cb959c74961ccaabe49c1914afbf48d47fc17bb5b9 android
+          inspect_artifact 11265043209 10d301e3da32e9b109e1b7c8e3c38464c7e6ab912b5e3402da2eecd6b077953f merged
