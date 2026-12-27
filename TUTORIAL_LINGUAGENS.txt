@@ -1,38 +1,49 @@
 ================================================================================
-TUTORIAL DAS LINGUAGENS SIMPLES PARA GODOT 4
-Portugol Game, EasyScript, MiniPython e MiniJavaScript
+TUTORIAL DAS LINGUAGENS PARA GODOT 4
+GDScript e os sete dialetos didacticos do Simple Langs
 ================================================================================
 
-Este arquivo e a referencia das quatro linguagens incluidas no addon. Para aprender
+Este arquivo e a referencia das linguagens incluidas no repositorio. O GUIA_LINGUAGENS.txt
+e a versao pronta para projetos novos criados pelo editor Android. Para aprender
 fundamentos de programacao do zero, leia TUTORIAL_PROGRAMACAO.txt. Para montar
 projetos, leia TUTORIAL_PROJETOS.txt. Para exportar para Android, leia
 GUIA_COMPILAR_APK.txt.
 
 
 ================================================================================
-1. AS QUATRO LINGUAGENS
+1. O CATALOGO COMPLETO
 ================================================================================
 
-ID       NOME             EXTENSAO   ESTILO
--------  ---------------  ---------  -------------------------------
-pt       Portugol Game    .pgf       palavras em portugues
-en       EasyScript       .es        palavras curtas em ingles
-py       MiniPython       .mip       indentacao e def/print, como Python
-js       MiniJavaScript   .mjs       chaves, function e console.log
+ID       NOME             EXTENSAO   EXECUCAO
+-------  ---------------  ---------  ---------------------------------------
+gd       GDScript         .gd        linguagem oficial incluída no Godot
+pt       Portugol Game    .pgf       dialeto didático em portugues
+en       EasyScript       .es        dialeto didático em ingles
+py       MiniPython       .mip       subconjunto didático inspirando em Python
+js       MiniJavaScript   .mjs       subconjunto didático inspirando em JavaScript
+c        C didático       .c         subconjunto traduzido para a VM
+cpp      C++ didático     .cpp/.cc/.cxx subconjunto traduzido para a VM
+lua      Lua didático     .lua       subconjunto traduzido para a VM
 
-MiniPython e MiniJavaScript sao subconjuntos didacticos. Eles nao implementam
-todo o Python ou todo o JavaScript. As quatro linguagens usam o mesmo interpretador,
-as mesmas variaveis, funcoes, eventos e acoes do Godot.
+MiniPython, MiniJavaScript, C, C++ e o Lua didatico sao subconjuntos didacticos.
+Eles nao implementam todo o Python, todo o JavaScript, C, C++ ou Lua. Os sete
+dialetos usam o mesmo interpretador, as mesmas variaveis, funcoes, eventos e
+acoes do Godot. O GDScript nao passa por esse tradutor.
 
 O addon portatil esta em addons/simple_langs/. O modulo nativo opcional esta em
 native/simple_langs/. Para usar o addon em um projeto comum, nao e necessario
-compilar o motor.
+compilar o motor. O editor Android personalizado 4.7.2 foi configurado para empacotar runtimes
+nativos separados de Lua e Python; consulte a secao 15 antes de usar .lua ou .py.
 
 Inicializacao no topo
 
 Variaveis podem ser inicializadas fora de eventos. Funcoes e eventos tambem sao
 declarados no topo. Os inicializadores do topo executam antes de on_start. Se houver
 esperar/wait no topo, on_start fica pendente ate a inicializacao terminar.
+
+As secoes 3 a 14 detalham os quatro dialetos originais com exemplos detalhados.
+A secao 15 completa o catalogo com GDScript, C/C++, Lua e as limitacoes dos
+runtimes nativos.
 
 
 ================================================================================
@@ -44,17 +55,10 @@ Opcao A: usar este repositorio como projeto
 1. Abra a pasta deste repositorio no Godot 4.
 2. O arquivo project.godot ja existe.
 3. Abra main.tscn e execute a cena.
-4. A cena contem quatro Labels. Cada Label tem um filho SimpleScript que atualiza
-   o proprio texto com uma das linguagens.
+4. A galeria gera exemplos 2D/3D para os sete dialetos e um exemplo spawn.
 
-Os arquivos da demonstracao sao:
-
-    demo.pgf
-    demo.es
-    demo.mip
-    demo.mjs
-    main.tscn
-    project.godot
+Os exemplos de movimento estao em examples/motion.pgf, .es, .mip, .mjs, .c,
+.cpp e .lua. A galeria tambem usa spawn_2d.pgf e spawn_3d.lua.
 
 Opcao B: criar outro projeto
 
@@ -72,6 +76,9 @@ No modo Script Text, use Dialect Id:
     en = EasyScript
     py = MiniPython
     js = MiniJavaScript
+    c = C didatico
+    cpp = C++ didatico
+    lua = Lua didatico (SimpleScript)
 
 Se Source File tiver uma extensao conhecida, ela determina a linguagem; caso contrario, use Dialect Id.
 
@@ -83,7 +90,7 @@ Target Path:
 
 
 ================================================================================
-3. PRIMEIROS PASSOS DAS QUATRO LINGUAGENS
+3. PRIMEIROS PASSOS DOS QUATRO DIALETOS ORIGINAIS
 ================================================================================
 
 Portugol Game (.pgf):
@@ -746,9 +753,138 @@ scripts GDScript pode ser verificada com gdtoolkit.
 - Alvo incompatível: move/go_to precisam de Node2D/Node3D; set_text precisa de
   um no com texto; colisões precisam de sinais de corpo/area.
 
-Para exportar para Android, consulte GUIA_COMPILAR_APK.txt. Neste ambiente nao ha
-editor executavel, templates Android nem JDK/SDK configurados; o NDK so e
-necessario para builds nativos do motor ou de plugins. Nenhum APK foi gerado.
+Para exportar para Android, consulte GUIA_COMPILAR_APK.txt. O workflow do editor
+personalizado usa Godot 4.7.2 e publica o APK v3 para teste no aparelho. O NDK so
+e necessario para builds nativos do motor ou de plugins; o addon GDScript nao
+precisa ser compilado junto com o motor.
+
+================================================================================
+15. GDSCRIPT, C/C++, LUA E RUNTIMES NATIVOS
+================================================================================
+
+GDScript
+
+O GDScript e a linguagem oficial do Godot e nao e um dialeto do Simple Langs.
+Crie um arquivo .gd, escolha extends Node ou Node2D e anexe o script a um no.
+Exemplo para um Node2D:
+
+    extends Node2D
+
+    @export var speed: float = 100.0
+
+    func _ready() -> void:
+        print("Ola! GDScript funcionando.")
+
+    func _process(delta: float) -> void:
+        position += Vector2(speed * delta, 0)
+
+@export expoe uma variavel no Inspector. signal declara sinais e connect conecta
+callbacks. @onready guarda referencias apos a entrada na arvore. class_name
+registra uma classe reutilizavel. Autoloads sao configurados em Project Settings.
+Consulte a API oficial do Godot 4.7 para todos os metodos e anotacoes.
+
+C e C++ didacticos
+
+Os arquivos .c, .cpp, .cc e .cxx usados pelo SimpleScript sao traduzidos para a
+VM didatica. Eles nao sao compilados por GCC/Clang e nao produzem executavel
+nativo. Exemplo de C:
+
+    int dobro(int valor) {
+        return valor * 2;
+    }
+
+    void on_start() {
+        printf("dobro", dobro(21));
+    }
+
+O C++ didático tambem aceita o loop de exemplo abaixo:
+
+    for (int n : {1, 2, 3}) {
+        printf("n", n);
+    }
+
+Nao ha headers, linker, bibliotecas externas ou compilacao nativa incluida.
+O modulo native/simple_langs e opcional para builds personalizados e nao e
+compilado automaticamente neste APK.
+
+Lua didático versus Lua nativo
+
+No SimpleScript, .lua e o subconjunto descrito nas secoes anteriores: funcoes,
+local, if/elseif/else, while e for numerico ou ipairs. Nao e um runtime Lua
+completo. Exemplo:
+
+    function on_start()
+        local total = 0
+        for i = 1, 3 do
+            total = total + i
+        end
+        print(total)
+    end
+
+O editor Android personalizado 4.7.2 foi configurado para empacotar
+lua-gdextension 0.8.2 para Android arm64. Esse runtime nativo usa outro formato de script .lua, com uma
+tabela de metadados e return:
+
+    local Hello = {
+        extends = Node,
+    }
+
+    function Hello:_ready()
+        print("Ola do Lua nativo!")
+    end
+
+    return Hello
+
+Anexe esse arquivo como script da linguagem Lua, nao como Source File do
+SimpleScript. Nao misture os dois formatos no mesmo arquivo. O addon Lua REPL
+nao e empacotado; a execucao nativa no aparelho precisa ser confirmada.
+
+Python nativo versus MiniPython
+
+MiniPython (.mip) e o dialeto didático. O editor personalizado foi configurado
+para empacotar godot-pocketpy para Android arm64, com compatibilidade minima Godot 4.4.
+Python nativo usa .py e regras diferentes:
+
+    from godot import *
+    from godot.classes import Node
+
+    class Hello(Extends(Node)):
+        def _ready(self):
+            print("Ola do Python nativo!")
+
+O nome do arquivo deve coincidir com a classe (Hello.py/Hello). Modulos
+compartilhados vao em res://site-packages/, que precisa conter um .gdignore
+vazio. PocketPy nao e CPython completo e nao suporta pacotes PyPI; nao ha
+await. Use geradores e start_coroutine() conforme a documentacao do addon.
+A execucao nativa no aparelho precisa ser confirmada.
+
+JavaScript, TypeScript e C#
+
+MiniJavaScript (.mjs) e apenas um subconjunto didático. JavaScript/TypeScript
+nativa nao esta incluida no APK 4.7.2: o Libram disponivel declara Godot 4.8+.
+Nao basta alterar compatibility_minimum no descritor. C# nao esta incluido
+neste editor sem Mono/.NET. Compilacao nativa de C/C++ tambem nao esta incluida.
+
+Projetos novos no editor Android
+
+O editor 4.7.2 cria projetos rapidos com Compatibility, main.gd, main.tscn e
+GUIA_LINGUAGENS.txt, sem sobrescrever documentacao ou scripts existentes. O
+layout mantem landscape no modo de script, limita a escala Auto e desliga o
+painel adicional Touch Actions Panel por padrao. Ele pode ser reativado em
+Editor Settings > Interface > Touchscreen > Touch Actions Panel.
+
+Os runtimes nativos pertencem ao editor personalizado, nao ao APK de debug da
+demonstracao gerado pelo workflow android-apk.yml. Para exportar um jogo que
+usa Lua ou Python nativos, e necessario incluir os descritores, as bibliotecas
+e os recursos do addon correspondente no projeto exportado.
+
+Validacao
+
+O workflow esta configurado para compilar o APK e verificar assinatura,
+arquitetura AArch64, assets e simbolos das extensoes; o build 4.7.2 ainda nao
+foi executado. Isso nao equivale a teste interativo no celular. Apos a entrega,
+Lua nativo, Python nativo e o layout touch precisam ser confirmados no aparelho. Em caso de erro,
+envie a mensagem do logcat e o modelo do dispositivo.
 
 ================================================================================
 FIM DA REFERENCIA DAS LINGUAGENS

@@ -3,8 +3,10 @@ TUTORIAL DE PROJETOS PRATICOS COM SIMPLE LANGS
 ================================================================================
 
 Este arquivo mostra quatro projetos para praticar a programacao dentro do Godot.
-Os exemplos usam as quatro linguagens e explicam a configuracao da cena, os eventos
-e as acoes do SimpleScript.
+Os exemplos usam MiniPython, MiniJavaScript e Portugol Game e explicam a
+configuracao da cena, os eventos e as acoes do SimpleScript. O catalogo completo,
+incluindo EasyScript, C, C++ e o Lua didatico, esta em GUIA_LINGUAGENS.txt;
+esses dialetos didacticos nao sao runtimes nativos.
 
 Antes de comecar, leia TUTORIAL_PROGRAMACAO.txt para entender variaveis, condicoes,
 loops, funcoes e eventos.

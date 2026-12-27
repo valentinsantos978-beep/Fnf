@@ -1,0 +1,319 @@
+================================================================================
+GUIA DE LINGUAGENS E CUSTOMIZACOES - GODOT 4.7.2
+================================================================================
+
+Este TXT e criado automaticamente em projetos novos pelo editor Android
+personalizado. Ele explica o catalogo do repositorio, como usar cada linguagem,
+quais runtimes o editor foi configurado para empacotar e quais limitacoes
+existem. Se o arquivo ja existir no projeto, ele nao e sobrescrito.
+
+VERSAO E ESCOPO
+---------------
+O editor personalizado usa Godot 4.7.2 (tag 4.7.2-stable). O GDScript e a
+linguagem oficial do Godot e vem junto com o motor. O addon simple_langs adiciona
+sete dialetos didacticos. O editor personalizado foi configurado para empacotar runtimes nativos de Lua e
+Python para Android arm64; a execucao no aparelho precisa ser confirmada pelo
+usuario. JavaScript/TypeScript nativo, C#, e compilacao nativa de C/C++ nao estao
+incluidos nesta versao.
+
+Nao confunda "sintaxe inspirada" com uma implementacao completa da linguagem.
+MiniPython, MiniJavaScript, C, C++ e o Lua didático do simple_langs sao
+subconjuntos traduzidos para a mesma VM didatica. Eles nao sao CPython, V8,
+GCC/G++, nem um runtime Lua completo.
+
+================================================================================
+1. GDSCRIPT - LINGUAGEM OFICIAL INCLUIDA
+================================================================================
+
+O GDScript ja esta disponivel no editor, sem instalar addon. Para usar:
+
+1. Selecione um no na cena.
+2. Escolha Attach Node Script ou crie um arquivo .gd na pasta do projeto.
+3. Escreva extends com a classe do no, por exemplo Node ou Node2D.
+4. Defina main.tscn como cena principal se quiser executar a cena ao pressionar
+   Play/Run.
+
+Exemplo de main.gd para um no Node2D:
+
+    extends Node2D
+
+    @export var speed: float = 100.0
+
+    func _ready() -> void:
+        print("Ola! Seu projeto GDScript esta funcionando.")
+
+    func _process(delta: float) -> void:
+        position += Vector2(speed * delta, 0)
+
+A cena main.tscn criada pelo editor ja contem um no Node com um script simples.
+Voce pode editar esse script ou criar outro e anexa-lo a um no Node2D.
+
+Customizacoes comuns do GDScript:
+- @export torna uma variavel editavel no Inspector.
+- signal declara um sinal; connect conecta um callback.
+- @onready guarda uma referencia apos o no entrar na arvore.
+- As funcoes _ready, _process e _physics_process sao callbacks do ciclo de vida.
+- class_name registra uma classe reutilizavel no projeto.
+- Autoload no Project Settings executa um script globalmente.
+
+O GDScript nao e um subconjunto didático: use a documentacao oficial do Godot
+4.7 para a API completa das classes e anotacoes.
+
+================================================================================
+2. SIMPLE LANGS - SETE DIALETOS DIDATICOS
+================================================================================
+
+O addon esta em addons/simple_langs no repositorio; ele nao e copiado
+automaticamente para projetos novos. Para usar em outro projeto, copie a pasta
+para addons/simple_langs dentro desse projeto. Nao e necessario compilar o motor
+para usar este addon.
+
+Como configurar o no:
+1. Crie um filho do tipo Node no objeto que sera controlado.
+2. Anexe res://addons/simple_langs/simple_script.gd a esse filho.
+3. Em Source File, escolha um arquivo .pgf, .es, .mip, .mjs, .c, .cpp, .cc,
+   .cxx ou .lua. Como alternativa, preencha Script Text.
+4. Se usar Script Text, escolha Dialect Id: pt, en, py, js, c, cpp ou lua.
+5. Target Path .. aponta para o pai; . aponta para o proprio SimpleScript.
+6. Deixe Auto Start ligado para executar ao iniciar a cena.
+
+A extensao conhecida de Source File tem precedencia sobre Dialect Id. Variaveis
+inicializadas no topo executam antes de on_start. Os exemplos prontos estao em
+addons/simple_langs/examples/ no repositorio.
+
+Tabela de dialetos:
+
+ID    NOME             EXTENSOES             O QUE E
+----  ---------------  --------------------  -------------------------------
+pt    Portugol Game    .pgf                  Palavras em portugues
+en    EasyScript       .es                   Palavras curtas em ingles
+py    MiniPython       .mip                  Subconjunto com indentacao
+js    MiniJavaScript   .mjs                  Subconjunto com chaves
+c     C didático       .c                    Subconjunto, nao compila C
+cpp   C++ didático     .cpp/.cc/.cxx         Subconjunto, nao compila C++
+lua   Lua didático     .lua                  Subconjunto, nao runtime completo
+
+Exemplos minimos:
+
+Portugol Game (.pgf):
+
+    ao iniciar:
+        definir nome = "Ada"
+        dizer "Ola, " + nome
+
+EasyScript (.es):
+
+    on start:
+        set name = "Ada"
+        say "Hello, " + name
+
+MiniPython (.mip):
+
+    on_start:
+        nome = "Ada"
+        print("Ola, " + nome)
+
+MiniJavaScript (.mjs):
+
+    on_start() {
+        const nome = "Ada";
+        console.log("Ola, " + nome);
+    }
+
+C didático (.c):
+
+    int dobro(int valor) {
+        return valor * 2;
+    }
+
+    void on_start() {
+        printf("dobro", dobro(21));
+    }
+
+C++ didático (.cpp):
+
+    void on_start() {
+        for (int n : {1, 2, 3}) {
+            printf("n", n);
+        }
+    }
+
+Lua didático (.lua, quando usado pelo SimpleScript):
+
+    function on_start()
+        local total = 0
+        for i = 1, 3 do
+            total = total + i
+        end
+        print(total)
+    end
+
+Regras compartilhadas:
+- Blocos em pt, en e py usam dois-pontos e recuo; use quatro espacos.
+- Blocos em js, c e cpp usam chaves; lua didactico usa end.
+- Variaveis, funcoes, condicoes, loops, listas e eventos compartilham os mesmos
+  conceitos da VM didatica. Nomes de funcoes ignoram maiusculas/minusculas.
+- MiniJavaScript aceita &&, ||, !, === e !==, mas === e !== sao convertidos
+  para comparacoes didaticas; isso nao e igualdade estrita do JavaScript.
+- C/C++ e Lua didacticos nao possuem compilacao ou execucao nativa, bibliotecas
+  externas, headers, linker ou runtime completo.
+
+Eventos e acoes:
+
+Eventos canonicos: on_start, on_frame, on_key, on_key_up, on_collide, on_timer
+e every. Em Portugol Game: ao iniciar, a cada frame, ao apertar, ao soltar,
+ao colidir e ao tempo. EasyScript usa on start, every frame, on key, on key up,
+on collide e on timer. Os demais dialetos usam os nomes mostrados nos exemplos
+e na tabela dialects.gd.
+
+Acoes canonicas sao say, wait, move, go_to, rotate, scale, show, hide,
+set_text, set_color, set_animation, play_sound, stop_sound, spawn, destroy,
+call, emit, beat, shake, flash, dance, look_at, push e set_velocity.
+Portugol Game tambem aceita dizer, esperar, mover, ir para, girar, escalar,
+mostrar, esconder, mudar texto, mudar cor, mudar animacao, tocar som, parar som,
+criar, destruir, chamar, emitir, batida, tremer, faisca, dancar, olhar para,
+empurrar e definir velocidade. EasyScript usa say, wait e os demais nomes
+canonicos. Consulte addons/simple_langs/dialects.gd para todos os aliases.
+
+Customizacao com GDScript:
+- custom_actions e um Dictionary de nome para Callable. Um comando desconhecido
+  pode chamar essa Callable.
+- Se o no alvo tiver um metodo sl_nome, o comando nome e encaminhado a ele;
+  tambem e possivel chamar um metodo com o mesmo nome.
+- Para registrar Callables antes de on_start, desative Auto Start no Inspector,
+  faça o registro e chame run() no GDScript.
+- run(), stop(), reload(), call_event(), eval(), get_variable() e set_variable()
+  sao metodos publicos do SimpleScript.
+
+================================================================================
+3. LUA NATIVO NO EDITOR PERSONALIZADO
+================================================================================
+
+O editor personalizado foi configurado para empacotar lua-gdextension 0.8.2
+para Android arm64, com compatibilidade minima declarada Godot 4.5. Ele registra o runtime Lua e as
+classes LuaState/LuaTable/etc. O addon de interface Lua REPL nao e empacotado.
+
+ATENCAO: ha dois formatos de .lua neste projeto.
+- SimpleScript .lua: subconjunto didático descrito na secao 2.
+- Lua nativo .lua: script Lua real com uma tabela de metadados e return.
+
+Nao use o mesmo arquivo nos dois modos. Para Lua nativo, anexe o arquivo como
+script da linguagem Lua, nao como Source File do SimpleScript.
+
+Exemplo de script Lua nativo:
+
+    local Hello = {
+        extends = Node,
+    }
+
+    function Hello:_ready()
+        print("Ola do Lua nativo!")
+    end
+
+    return Hello
+
+O runtime nativo nao inclui o addon completo de todas as plataformas nem garante
+que toda a API Lua/Godot esta disponivel em toda versao. A execucao no Android
+ainda precisa ser testada no aparelho.
+
+================================================================================
+4. PYTHON NATIVO NO EDITOR PERSONALIZADO
+================================================================================
+
+O editor personalizado foi configurado para empacotar godot-pocketpy para
+Android arm64, com compatibilidade minima Godot 4.4. E um interpretador Python 3
+portatil, nao o CPython completo. Pacotes de PyPI e a biblioteca padrao completa
+do CPython nao estao garantidos.
+
+Diferenca importante: MiniPython (.mip) e o dialeto didático; Python nativo usa
+.py e a GDExtension PocketPy.
+
+Exemplo de Hello.py nativo:
+
+    from godot import *
+    from godot.classes import Node
+
+    class Hello(Extends(Node)):
+        def _ready(self):
+            print("Ola do Python nativo!")
+
+Regras do PocketPy:
+- O nome do arquivo deve coincidir com a classe, por exemplo Hello.py/Hello.
+- Use Extends(Node), Extends(Node2D) etc. para anexar o script a um no.
+- Modulos compartilhados vao em res://site-packages/ e essa pasta precisa conter
+  um arquivo .gdignore vazio.
+- imports sao resolvidos dentro de site-packages; nao baixe pacotes CPython
+  esperando que funcionem.
+- Nao ha await no PocketPy; use geradores e start_coroutine() conforme a
+  documentacao do addon.
+- O runtime e so arm64-v8a neste editor. A execucao no aparelho precisa ser
+  confirmada.
+
+================================================================================
+5. C, C++, C#, JAVASCRIPT E TYPESCRIPT NO ADDON E NO EDITOR
+================================================================================
+
+No addon simple_langs, C e C++ didaticos (.c/.cpp/.cc/.cxx) sao apenas
+traduzidos para a VM. Nao ha compilador GCC/Clang, linker ou execucao nativa
+incluida; o addon precisa ser copiado para o projeto.
+O modulo native/simple_langs e opcional para builds personalizados; ele nao e
+compilado automaticamente neste APK.
+
+C# nao esta incluso: este editor nao e a edicao Mono/.NET do Godot.
+
+MiniJavaScript (.mjs) e um subconjunto didático. JavaScript/TypeScript nativa
+nao esta incluida no APK 4.7.2 porque o Libram disponivel declara Godot 4.8+.
+Nao altere simplesmente o numero de compatibilidade no descritor: a biblioteca
+precisaria ser recompilada e testada para a API 4.7.2.
+
+================================================================================
+6. CRIACAO RAPIDA DE PROJETOS NO CELULAR
+================================================================================
+
+No Project Manager, escolha Create New Project e informe nome e local. Neste
+editor personalizado, a criacao rapida:
+- cria a pasta automaticamente;
+- seleciona Compatibility (OpenGL 3), adequado ao Android;
+- nao cria metadados Git por padrao;
+- cria main.gd, main.tscn e este GUIA_LINGUAGENS.txt, sem sobrescrever esses
+  tres arquivos se ja existirem;
+- define main.tscn como cena inicial e mantem Edit Now ligado.
+
+Depois de Create, use Play/Run para testar. Para mudar o renderizador depois,
+use Project Settings; cenas 3D avancadas podem exigir outro renderer.
+
+Interface touch:
+- O editor fica em paisagem, inclusive ao entrar no modo de script/distraction
+  free, para evitar paineis cortados.
+- A escala Auto fica limitada entre 75% e 125%; voce pode escolher uma escala
+  Custom em Editor Settings se precisar.
+- O painel adicional Touch Actions Panel comeca desligado para deixar mais
+  espaco. Para reativar, abra Editor Settings > Interface > Touchscreen >
+  Touch Actions Panel e escolha Floating Panel.
+- FileSystem, Scene e Script continuam acessiveis pelos paineis/abas. Se algo
+  estiver apertado, feche paineis inferiores que nao esta usando e redimensione
+  os divisores touch.
+
+================================================================================
+7. STATUS DE VALIDACAO E SOLUCAO DE PROBLEMAS
+================================================================================
+
+O workflow foi configurado para verificar compilacao, assinatura do APK e
+arquivos nativos no GitHub Actions. Isso NAO equivale a teste interativo no
+celular; o build 4.7.2 ainda precisa ser executado. Lua nativo, Python nativo e o layout touch ainda precisam do seu
+feedback no aparelho; se aparecer um erro, envie a mensagem do logcat e o modelo
+do aparelho.
+
+Se o editor abrir em retrato, reinicie o APK e verifique se o aparelho permite
+orientacao. Se um runtime nativo nao aparecer em Attach Script, reinicie o editor
+depois de instalar/atualizar a extensao e veja os erros de GDExtension no console.
+Se o SimpleScript reportar linha de sintaxe, use os exemplos desta referencia e
+nao tente executar construcoes fora do subconjunto didático.
+
+Documentacao completa do repositorio:
+- TUTORIAL_LINGUAGENS.txt: sintaxe e comandos dos dialetos.
+- TUTORIAL_PROGRAMACAO.txt: fundamentos de programacao.
+- TUTORIAL_PROJETOS.txt: projetos praticos.
+- addons/simple_langs/README.md: uso rapido e exemplos.
+- GUIA_COMPILAR_APK.txt: exportacao de projetos para Android.
+================================================================================

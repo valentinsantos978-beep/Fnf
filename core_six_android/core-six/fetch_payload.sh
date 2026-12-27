@@ -34,41 +34,69 @@ fetch_license() {
   gh api "repos/$repository/contents/$source_path" --jq '.content' | base64 -d > "$LICENSES/$destination"
 }
 
-# Lua 0.8.2: ScriptLanguageExtension with Android arm64 debug/release builds.
-gh release download 0.8.2 --repo gilzoide/lua-gdextension \
-  --pattern lua-gdextension.zip --dir "$DOWNLOADS"
+# Storage redirects can occasionally drop a connection. Retry the immutable
+# download instead of leaving a partial ZIP to be unpacked.
+for attempt in 1 2 3; do
+  rm -f "$DOWNLOADS/lua-gdextension.zip"
+  if gh release download 0.8.2 --repo gilzoide/lua-gdextension \
+    --pattern lua-gdextension.zip --dir "$DOWNLOADS" && \
+    unzip -t "$DOWNLOADS/lua-gdextension.zip" > /dev/null; then
+    break
+  fi
+  if [ "$attempt" -eq 3 ]; then
+    echo "Could not download a valid Lua payload after $attempt attempts" >&2
+    exit 1
+  fi
+  sleep 5
+done
+echo "51f012dd8f53b2c8e44c6910a5d675614e3151f85f61055d24a9dce9eb0f2443  $DOWNLOADS/lua-gdextension.zip" | sha256sum -c -
 unzip -q "$DOWNLOADS/lua-gdextension.zip" -d "$EXTRACTED/lua"
 copy_unique 'libluagdextension.android.template_debug.arm64.so' \
   'libluagdextension.android.template_debug.arm64.so'
 copy_unique 'libluagdextension.android.template_release.arm64.so' \
   'libluagdextension.android.template_release.arm64.so'
 
-# PocketPy's last successful CI artifact, pinned to an immutable artifact ID.
-# The upstream repository is archived, so this pin is intentional.
-gh api repos/spelltide-games/godot-pocketpy/actions/artifacts/11265043209/zip \
-  > "$DOWNLOADS/godot-pocketpy.zip"
-unzip -q "$DOWNLOADS/godot-pocketpy.zip" -d "$EXTRACTED/pocketpy"
-copy_unique 'libgodot-pocketpy.android.template_release.arm64.so' \
-  'libgodot-pocketpy.android.template_release.arm64.so'
+# The Actions build compiles PocketPy from source with build_pocketpy.sh and
+# stages the library before calling this script. Keep the immutable artifact as
+# a local fallback; its digest is pinned because Actions artifacts can expire.
+if [ ! -s "$LIBS/libgodot-pocketpy.android.template_release.arm64.so" ]; then
+  for attempt in 1 2 3; do
+    rm -f "$DOWNLOADS/godot-pocketpy.zip"
+    if gh api repos/spelltide-games/godot-pocketpy/actions/artifacts/11265043209/zip \
+      > "$DOWNLOADS/godot-pocketpy.zip" && \
+      unzip -t "$DOWNLOADS/godot-pocketpy.zip" > /dev/null; then
+      break
+    fi
+    if [ "$attempt" -eq 3 ]; then
+      echo "Could not download a valid PocketPy artifact after $attempt attempts" >&2
+      exit 1
+    fi
+    sleep 5
+  done
+  echo "10d301e3da32e9b109e1b7c8e3c38464c7e6ab912b5e3402da2eecd6b077953f  $DOWNLOADS/godot-pocketpy.zip" | sha256sum -c -
+  unzip -q "$DOWNLOADS/godot-pocketpy.zip" -d "$EXTRACTED/pocketpy"
+  copy_unique 'libgodot-pocketpy.android.template_release.arm64.so' \
+    'libgodot-pocketpy.android.template_release.arm64.so'
+else
+  echo "Using source-built PocketPy library"
+fi
 
-# Libram v0.1.0: JavaScript/TypeScript ScriptLanguageExtension, Godot 4.8+.
-gh release download v0.1.0 --repo TsFreddie/godot-libram \
-  --pattern libram-aarch64-linux-android.zip --dir "$DOWNLOADS"
-unzip -q "$DOWNLOADS/libram-aarch64-linux-android.zip" -d "$EXTRACTED/libram"
-copy_unique 'liblibram.android.arm64.so' 'liblibram.android.arm64.so'
+# Libram is intentionally not downloaded: v0.1.0 targets Godot 4.8+, while
+# this editor is built from Godot 4.7.2. MiniJavaScript remains a didactic
+# Simple Langs dialect and does not need a native JavaScript runtime.
 
 fetch_license gilzoide/lua-gdextension LICENSE lua-MIT.txt
 fetch_license spelltide-games/godot-pocketpy LICENSE pocketpy-MIT.txt
-fetch_license TsFreddie/godot-libram LICENSE libram-MIT.txt
-fetch_license TsFreddie/godot-libram LICENSES/v8-LICENSE libram-v8-LICENSE.txt
-fetch_license TsFreddie/godot-libram LICENSES/oxc-LICENSE libram-oxc-LICENSE.txt
 
 cat > "$OUT/SOURCES.txt" <<'EOF'
-CoreSix Android runtime sources (pinned):
+CoreSix Android runtime sources (pinned for Godot 4.7.2):
 - gilzoide/lua-gdextension 0.8.2, MIT, release lua-gdextension.zip
-- spelltide-games/godot-pocketpy, MIT, Actions artifact 11265043209 (archived upstream)
-- TsFreddie/godot-libram v0.1.0, MIT, release libram-aarch64-linux-android.zip
+- spelltide-games/godot-pocketpy f3b6cdc2a06e9ea9f78bd89aeafbdbe864256759, MIT;
+  the Actions build compiles this commit and its pinned submodules. The local
+  fallback is Actions artifact 11265043209, SHA-256
+  10d301e3da32e9b109e1b7c8e3c38464c7e6ab912b5e3402da2eecd6b077953f.
 All native libraries target Android arm64-v8a. See licenses/ for notices.
+JavaScript/TypeScript native runtime is not included (Libram requires Godot 4.8+).
 EOF
 
 find "$LIBS" -maxdepth 1 -type f -name '*.so' -print | sort

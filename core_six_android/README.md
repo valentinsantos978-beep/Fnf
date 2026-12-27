@@ -1,41 +1,60 @@
 # CoreSix no editor Android
 
-Este diretório contém a tentativa de empacotar runtimes de linguagem no editor
-Android próprio do Godot 4.8. O workflow
-`.github/workflows/godot-android-custom-editor.yml` compila o editor, baixa os
-binários Android arm64 e gera `godot-core-six-android-editor.apk`.
+Este diretório contém a implementação do editor Android personalizado baseado na
+tag oficial **Godot 4.7.2-stable**. O workflow
+`.github/workflows/godot-android-custom-editor.yml` está configurado para compilar
+o editor e publicar `Godot-core-six-android-editor-v3.apk`.
 
-## Estado atual
+## Escopo das linguagens
 
-- **GDScript:** já é uma linguagem nativa do Godot; não requer runtime externo.
-- **Lua, Python e JavaScript/TypeScript:** os descritores e as bibliotecas
-  correspondientes são empacotados como assets e extraídos para o armazenamento
-  interno pelo plugin Android. A compilação e a verificação estática do APK não
-  equivalem a um teste de execução.
-- **C e C++:** ainda não há um `ScriptLanguageExtension` anexável e validado para
-  `.c`/`.cpp` neste editor. O addon `simple_langs` executa subconjuntos traduzidos
-  para uma VM; isso não é compilação nativa nem attachment direto desses
-  arquivos. GDExtension nativa também não deve ser apresentada como script C/C++.
-- **C#:** fora do escopo.
+- **GDScript:** linguagem oficial incluída no Godot; não requer runtime externo.
+- **Simple Langs:** Portugol Game, EasyScript, MiniPython, MiniJavaScript, C
+  didático, C++ didático e Lua didático. São subconjuntos traduzidos para
+  a VM do addon, não compiladores nem runtimes completos.
+- **Lua nativo:** lua-gdextension 0.8.2 para Android arm64, com compatibilidade
+  mínima declarada Godot 4.5.
+- **Python nativo:** godot-pocketpy para Android arm64, com compatibilidade mínima
+  declarada Godot 4.4. Não é CPython completo nem oferece suporte a pacotes PyPI.
 
-A run `52160822883` (commit `a61f3ff`) compilou o editor e passou nas verificações
-de assinatura e presença dos arquivos. O artefato foi
-`godot-core-six-android-editor` (`17996853670`). O download local desse artefato
-falhou por restrição de rede do host de storage; portanto, o APK ainda precisa
-ser inspecionado/executado em um ambiente Android.
+JavaScript/TypeScript nativo **não** está incluído: o Libram disponível declara
+Godot 4.8+ e não deve ser rotulado como compatível com 4.7.2 apenas mudando o
+descritor. C#, compilação nativa de C/C++ e um runtime Lua completo para o
+dialeto didático também não estão incluídos.
 
-## Validação obrigatória antes de declarar funcionamento
+Os runtimes nativos pertencem ao editor personalizado. O APK de debug da
+demonstração, gerado pelo workflow `android-apk.yml`, não os inclui automaticamente.
 
-1. Baixe o artefato pela página da run no GitHub e confira `apksigner`.
-2. Instale o APK em um dispositivo Android arm64 ou emulador compatível e observe
-   `adb logcat` durante a inicialização.
-3. Abra um projeto com scripts `.gd`, `.lua`, `.py`, `.js` e `.ts`; verifique se
-   as linguagens aparecem em **Attach Script** e se cada script executa um
-   programa mínimo.
-4. Conferir os logs por `dlopen`, entry point, dependências compartilhadas e
-   recursos `res://addons/...` dos plugins de editor.
-5. Só depois disso registrar Lua/Python/JS-TS como funcionando. C/C++ continuam
-   pendentes de uma implementação própria de script anexável.
+## Interface e criação de projetos
 
-Os fontes e scripts de download ficam em `core-six/`; não recriar esses arquivos
-em `android/`, que é ignorado pelo Git.
+O patch aplicado ao clone oficial 4.7.2 limita a escala automática, mantém o editor
+em paisagem e simplifica a criação de projetos com Compatibility. Novos projetos
+recebem `main.gd`, `main.tscn` e `GUIA_LINGUAGENS.txt` sem substituir arquivos já
+existentes. O painel adicional de ações touch começa desligado e pode ser reativado
+nas configurações do editor.
+
+## Carregamento das extensões
+
+O plugin extrai as bibliotecas para o armazenamento interno do aplicativo e gera
+descritores acessiveis por `user://core_six`. As entradas de biblioteca do
+descritor usam caminhos absolutos para `dlopen`; a extração evita depender de
+streams de `assets`. O retorno `user://` é proposital: esses descritores foram
+extraídos para `filesDir`, não permanecem como assets do APK. O workflow confere
+arquitetura AArch64, presença dos assets e símbolos de entrada. Essas verificações
+estáticas não substituem um teste interativo no aparelho.
+
+## Entrega e teste no aparelho
+
+O APK v3 ainda não foi publicado nem testado neste workspace. A run v2
+`52173980735` é histórico do editor Godot 4.8 e não representa o APK novo.
+
+Depois de publicar o v3, instale-o em um dispositivo Android arm64 e verifique:
+
+1. abertura do Project Manager sem elementos cortados e alternância entre os
+   paineis touch;
+2. criação de um projeto novo e execução da cena GDScript criada;
+3. inicialização do editor sem erros de GDExtension no `logcat`;
+4. attach e execução de programas mínimos em Lua nativo e Python nativo;
+5. distinção entre os arquivos `.lua` didáticos do SimpleScript e os scripts
+   nativos do lua-gdextension.
+
+Em caso de problema, envie o modelo do aparelho e a mensagem relevante do logcat.

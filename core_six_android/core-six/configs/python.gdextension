@@ -4,5 +4,5 @@ compatibility_minimum = "4.4"
 reloadable = false
 
 [libraries]
-android.debug.arm64 = "libgodot-pocketpy.android.template_release.arm64.so"
-android.release.arm64 = "libgodot-pocketpy.android.template_release.arm64.so"
+android.arm64.debug = "libgodot-pocketpy.android.template_release.arm64.so"
+android.arm64.release = "libgodot-pocketpy.android.template_release.arm64.so"

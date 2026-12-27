@@ -18,12 +18,10 @@ EXPECTED_LIBRARIES = {
     "libluagdextension.android.template_debug.arm64.so",
     "libluagdextension.android.template_release.arm64.so",
     "libgodot-pocketpy.android.template_release.arm64.so",
-    "liblibram.android.arm64.so",
 }
 EXPECTED_DESCRIPTORS = {
     "lua.gdextension",
     "python.gdextension",
-    "javascript.gdextension",
 }
 
 
@@ -53,15 +51,29 @@ def main() -> None:
     asset_libraries_dir.mkdir(parents=True, exist_ok=True)
 
     shutil.copy2(PLUGIN_SOURCE, java_dir / PLUGIN_SOURCE.name)
+
+    # These directories are owned by CoreSix. Remove files left by an older
+    # staging run so a removed runtime cannot survive in a rebuilt editor APK.
+    for path in assets_dir.glob("*.gdextension"):
+        if path.name not in EXPECTED_DESCRIPTORS:
+            path.unlink()
+    for path in asset_libraries_dir.glob("*.so"):
+        if path.name not in EXPECTED_LIBRARIES:
+            path.unlink()
+
     for name in EXPECTED_DESCRIPTORS:
         shutil.copy2(descriptors[name], assets_dir / name)
     for name in EXPECTED_LIBRARIES:
         shutil.copy2(libraries[name], asset_libraries_dir / name)
 
     licenses = payload / "licenses"
-    if licenses.is_dir():
-        target = assets_dir / "licenses"
+    license_names = {path.name for path in licenses.iterdir() if path.is_file()} if licenses.is_dir() else set()
+    target = assets_dir / "licenses"
+    if license_names:
         target.mkdir(parents=True, exist_ok=True)
+        for path in target.iterdir():
+            if path.is_file() and path.name not in license_names:
+                path.unlink()
         for license_file in licenses.iterdir():
             if license_file.is_file():
                 shutil.copy2(license_file, target / license_file.name)

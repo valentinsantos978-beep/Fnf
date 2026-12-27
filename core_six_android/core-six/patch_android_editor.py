@@ -1,53 +1,153 @@
 #!/usr/bin/env python3
-"""Apply phone-friendly display fixes to Godot's Android editor source.
+"""Apply the CoreSix phone-editor patch to the official Godot 4.7.2 source.
 
-The upstream Android editor derives its automatic UI scale from density buckets
-and uses a portrait layout on phones. Both can make docks unusable on a phone.
-This script is intentionally limited to the custom editor APK build; it does not
-change the Godot source in the repository or affect desktop editor behavior.
+The patch is deliberately limited to the custom Android editor build. It does
+not modify desktop editor behavior or any project that already exists on a
+device. The project guide and starter scene are embedded as a generated header
+so a new project does not need a separate download.
 """
 
 import argparse
+import re
 from pathlib import Path
 
 
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+EXPECTED_VERSION = (4, 7, 2)
+
+
 def replace_once(path: Path, old: str, new: str) -> None:
+    """Replace one exact source location, with an idempotent rerun check."""
     text = path.read_text(encoding="utf-8")
     if new in text:
-        print(f"Already patched: {path}")
-        return
+        # A replacement can contain the old text (for example, an #else
+        # branch), and a similar block can already exist in another activity.
+        # Only report success when no unpatched occurrence remains outside the
+        # complete replacement blocks.
+        remainder = text.replace(new, "")
+        if old not in remainder:
+            print(f"Already patched: {path}")
+            return
     count = text.count(old)
     if count != 1:
         raise SystemExit(
             f"Expected one patch location in {path}, found {count}; "
-            "the Godot 4.8-stable source may have changed"
+            "the Godot source does not match the expected 4.7.2 layout"
         )
     path.write_text(text.replace(old, new, 1), encoding="utf-8")
     print(f"Patched: {path}")
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("godot_source", type=Path)
-    args = parser.parse_args()
-    root = args.godot_source.resolve()
+def check_version(root: Path) -> None:
+    version_file = root / "version.py"
+    text = version_file.read_text(encoding="utf-8")
+    values = []
+    for name in ("major", "minor", "patch"):
+        match = re.search(rf"^{name}\s*=\s*(\d+)\s*$", text, re.MULTILINE)
+        if not match:
+            raise SystemExit(f"Could not read {name} from {version_file}")
+        values.append(int(match.group(1)))
+    if tuple(values) != EXPECTED_VERSION:
+        raise SystemExit(
+            f"Expected Godot {'.'.join(map(str, EXPECTED_VERSION))}, "
+            f"found {'.'.join(map(str, values))} in {version_file}"
+        )
 
-    settings = root / "editor" / "settings" / "editor_settings.cpp"
+
+def raw_string(name: str, delimiter: str, value: str) -> str:
+    if (
+        len(delimiter) > 16
+        or any(char in delimiter for char in " ()\\\t\n\r\f\v")
+        or any(ord(char) < 0x21 or ord(char) > 0x7E for char in delimiter)
+    ):
+        raise SystemExit(f"Invalid raw string delimiter for {name}")
+    if f'){delimiter}"' in value:
+        raise SystemExit(f"Raw string delimiter occurs in {name}")
+    return f'static const char {name}[] = R"{delimiter}({value}){delimiter}";\n'
+
+
+def write_project_files_header(root: Path) -> None:
+    """Embed the ready-to-use TXT and starter files in the editor binary."""
+    guide = (REPOSITORY_ROOT / "GUIA_LINGUAGENS.txt").read_text(encoding="utf-8")
+    main_script = (REPOSITORY_ROOT / "core_six_android/core-six/templates/main.gd").read_text(
+        encoding="utf-8"
+    )
+    main_scene = (REPOSITORY_ROOT / "core_six_android/core-six/templates/main.tscn").read_text(
+        encoding="utf-8"
+    )
+    header = """#pragma once
+
+#include "core/io/file_access.h"
+#include "core/string/ustring.h"
+
+namespace CoreSixProjectFiles {
+
+"""
+    header += raw_string("PROJECT_GUIDE", "CORE_SIX_GUIDE", guide)
+    header += "\n"
+    header += raw_string("MAIN_SCRIPT", "CORE_SIX_SCRIPT", main_script)
+    header += "\n"
+    header += raw_string("MAIN_SCENE", "CORE_SIX_SCENE", main_scene)
+    header += """
+// Existing user files are never replaced. This is used for the guide and the
+// optional starter scene in the Android quick-project flow.
+inline bool write_if_missing(const String &p_path, const char *p_contents) {
+	if (FileAccess::exists(p_path)) {
+		return true;
+	}
+	Error err = OK;
+	Ref<FileAccess> file = FileAccess::open(p_path, FileAccess::WRITE, &err);
+	if (err != OK || file.is_null()) {
+		return false;
+	}
+	const bool stored = file->store_string(String::utf8(p_contents));
+	const Error write_error = file->get_error();
+	file->close();
+	return stored && write_error == OK;
+}
+
+} // namespace CoreSixProjectFiles
+"""
+    target = root / "editor/project_manager/core_six_project_files.h"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.exists() or target.read_text(encoding="utf-8") != header:
+        target.write_text(header, encoding="utf-8")
+        print(f"Generated embedded project files: {target}")
+    else:
+        print(f"Already generated: {target}")
+
+
+def patch_editor_settings(root: Path) -> None:
+    settings = root / "editor/settings/editor_settings.cpp"
     replace_once(
         settings,
         """float EditorSettings::get_auto_display_scale() {
 #ifdef LINUXBSD_ENABLED""",
         """float EditorSettings::get_auto_display_scale() {
 #ifdef ANDROID_ENABLED
-	// Android density buckets can produce extreme automatic editor scales on
-	// phones (for example 76% or 176%). Use the normal 100% editor scale so
-	// docks retain enough room to be resized and remain usable.
-	return 1.0f;
+	// Density buckets can produce extreme editor scales on phones. Keep the
+	// automatic scale bounded so side docks and touch targets retain room.
+	// The user can still choose a Custom scale in Editor Settings.
+	const float screen_scale = DisplayServer::get_singleton()->screen_get_scale(DisplayServerEnums::SCREEN_OF_MAIN_WINDOW);
+	return CLAMP(screen_scale, 0.75f, 1.25f);
 #endif
 #ifdef LINUXBSD_ENABLED""",
     )
+    replace_once(
+        settings,
+        '\tEDITOR_SETTING_BASIC(Variant::INT, PROPERTY_HINT_ENUM, "interface/touchscreen/touch_actions_panel", 1, touch_actions_panel_hints)',
+        """#ifdef ANDROID_ENABLED
+	// The embedded modifier panel consumes valuable horizontal space on a
+	// phone. It remains available as Floating Panel in Editor Settings.
+	EDITOR_SETTING_BASIC(Variant::INT, PROPERTY_HINT_ENUM, "interface/touchscreen/touch_actions_panel", 0, touch_actions_panel_hints)
+#else
+	EDITOR_SETTING_BASIC(Variant::INT, PROPERTY_HINT_ENUM, "interface/touchscreen/touch_actions_panel", 1, touch_actions_panel_hints)
+#endif""",
+    )
 
-    manifest = root / "platform" / "android" / "java" / "editor" / "src" / "main" / "AndroidManifest.xml"
+
+def patch_orientation(root: Path) -> None:
+    manifest = root / "platform/android/java/editor/src/main/AndroidManifest.xml"
     replace_once(
         manifest,
         """            android:launchMode="singleInstancePerTask"
@@ -55,23 +155,134 @@ def main() -> None:
         """            android:launchMode="singleInstancePerTask"
             android:screenOrientation="userLandscape">""",
     )
-
-    editor_activity = root / "platform" / "android" / "java" / "editor" / "src" / "main" / "java" / "org" / "godotengine" / "editor" / "BaseGodotEditor.kt"
+    activity = root / "platform/android/java/editor/src/main/java/org/godotengine/editor/BaseGodotEditor.kt"
     replace_once(
-        editor_activity,
-        """\t\tif (distractionFreeModeEnabled) {
-\t\t\tchangingOrientationAllowed = true
-\t\t\trequestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR
-\t\t} else if (changingOrientationAllowed) {""",
-        """\t\tif (distractionFreeModeEnabled) {
-\t\t\t// Distraction-free mode must not re-enable portrait on a phone.
-\t\t\tchangingOrientationAllowed = true
-\t\t\trequestedOrientation = ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE
-\t\t\tchangingOrientationAllowed = false
-\t\t} else if (changingOrientationAllowed) {""",
+        activity,
+        "\t\t\trequestedOrientation = ActivityInfo.SCREEN_ORIENTATION_USER\n",
+        "\t\t\trequestedOrientation = ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE\n\t\t\tchangingOrientationAllowed = false\n",
     )
 
-    print("Android phone layout fixes applied: 100% automatic editor scale and landscape orientation")
+
+def patch_project_manager(root: Path) -> None:
+    manager = root / "editor/project_manager/project_manager.cpp"
+    replace_once(
+        manager,
+        "\tconst Size2 minimum_size = Size2(720, 450) * EDSCALE;",
+        """\tSize2 minimum_size = Size2(720, 450) * EDSCALE;
+#ifdef ANDROID_ENABLED
+	// Do not ask for a minimum window larger than the usable phone screen.
+	// Android ignores window min-size requests, but the root layout still uses
+	// this value and can otherwise clip the Project Manager.
+	const Rect2i android_screen_rect = DisplayServer::get_singleton()->screen_get_usable_rect(DisplayServerEnums::SCREEN_OF_MAIN_WINDOW);
+	if (android_screen_rect.size != Vector2i()) {
+		minimum_size.x = MIN(minimum_size.x, android_screen_rect.size.x);
+		minimum_size.y = MIN(minimum_size.y, android_screen_rect.size.y);
+	}
+#endif""",
+    )
+
+
+def patch_project_dialog(root: Path) -> None:
+    dialog = root / "editor/project_manager/project_dialog.cpp"
+    replace_once(
+        dialog,
+        '#include "project_dialog.h"\n',
+        """#include "project_dialog.h"
+
+#ifdef ANDROID_ENABLED
+#include "core_six_project_files.h"
+#endif
+""",
+    )
+    replace_once(
+        dialog,
+        '\t\tString renderer_type = renderer_button_group->get_pressed_button()->get_meta(SNAME("rendering_method"));',
+        """#ifdef ANDROID_ENABLED
+		// Compatibility is the reliable quick-create choice on Android phones.
+		String renderer_type = "gl_compatibility";
+#else
+		String renderer_type = renderer_button_group->get_pressed_button()->get_meta(SNAME("rendering_method"));
+#endif""",
+    )
+    replace_once(
+        dialog,
+        '\t\tinitial_settings["application/config/icon"] = "res://icon.svg";',
+        """\t\tinitial_settings["application/config/icon"] = "res://icon.svg";
+#ifdef ANDROID_ENABLED
+		initial_settings["application/run/main_scene"] = "res://main.tscn";
+#endif""",
+    )
+    replace_once(
+        dialog,
+        '\t\tError err = ProjectSettings::get_singleton()->save_custom(path.path_join("project.godot"), initial_settings, Vector<String>(), false);',
+        """#ifdef ANDROID_ENABLED
+		// Quick projects start with a runnable GDScript scene and the ready-made
+		// language guide. Existing files are deliberately left untouched.
+		if (!CoreSixProjectFiles::write_if_missing(path.path_join("main.gd"), CoreSixProjectFiles::MAIN_SCRIPT) ||
+				!CoreSixProjectFiles::write_if_missing(path.path_join("main.tscn"), CoreSixProjectFiles::MAIN_SCENE) ||
+				!CoreSixProjectFiles::write_if_missing(path.path_join("GUIA_LINGUAGENS.txt"), CoreSixProjectFiles::PROJECT_GUIDE)) {
+			_set_message(TTRC("Couldn't create the starter files in project path."), MESSAGE_ERROR);
+			return;
+		}
+#endif
+
+		Error err = ProjectSettings::get_singleton()->save_custom(path.path_join("project.godot"), initial_settings, Vector<String>(), false);""",
+    )
+    replace_once(
+        dialog,
+        '\tvcs_metadata_selection->select((int)EditorVCSInterface::VCSMetadata::GIT);',
+        """\tvcs_metadata_selection->select((int)EditorVCSInterface::VCSMetadata::GIT);
+#ifdef ANDROID_ENABLED
+	// Git is optional on a phone; quick creation does not add repository
+	// metadata unless the user configures it later.
+	vcs_metadata_selection->select((int)EditorVCSInterface::VCSMetadata::NONE);
+#endif""",
+    )
+    replace_once(
+        dialog,
+        """\t\t\tname_container->show();
+\t\t\tinstall_path_container->hide();
+\t\t\trenderer_container->show();
+\t\t\tdefault_files_container->show();""",
+        """\t\t\tname_container->show();
+\t\t\tinstall_path_container->hide();
+#ifdef ANDROID_ENABLED
+			// Keep the phone dialog to name/location and the automatic starter
+			// files. Advanced renderer and VCS choices remain in Project Settings.
+			List<BaseButton *> buttons;
+			renderer_button_group->get_buttons(&buttons);
+			for (BaseButton *button : buttons) {
+				if (button->get_meta(SNAME("rendering_method")) == "gl_compatibility") {
+					button->set_pressed(true);
+				}
+			}
+			_renderer_selected();
+			renderer_container->hide();
+			default_files_container->hide();
+#else
+			renderer_container->show();
+			default_files_container->show();
+#endif""",
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("godot_source", type=Path)
+    args = parser.parse_args()
+    root = args.godot_source.resolve()
+    check_version(root)
+
+    patch_editor_settings(root)
+    patch_orientation(root)
+    patch_project_manager(root)
+    patch_project_dialog(root)
+    write_project_files_header(root)
+
+    print(
+        "Godot 4.7.2 phone editor patched: bounded scale, landscape, compact "
+        "quick-project flow, and embedded language guide"
+    )
 
 
 if __name__ == "__main__":

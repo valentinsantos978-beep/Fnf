@@ -6,21 +6,18 @@ RESUMO E STATUS
 
 O projeto pode ser exportado para Android em um ambiente Godot configurado. O
 addon usa GDScript e não exige recompilar o motor para executar os sete
-dialetos. C, C++ e Lua são subconjuntos didáticos traduzidos para a VM; não há
-compilação nativa de C/C++ nem runtime Lua completo neste projeto.
+dialetos. C, C++ e o dialeto Lua são subconjuntos didáticos traduzidos para a
+VM; não há compilação nativa de C/C++ nem runtime Lua completo no addon.
+O editor Android personalizado está configurado para empacotar runtimes
+nativos separados de Lua e Python, cuja execução no aparelho precisa ser confirmada.
 
-O workflow .github/workflows/android-apk.yml foi executado no GitHub Actions na
-run 52154238482 e gerou o artefato simple-langs-android-debug (ID 17993932430)
-com SimpleLangsDemo-debug.apk. O smoke test do Godot passou com 17 verificacoes,
-a exportacao headless foi concluida e a verificacao da assinatura com apksigner
-foi concluida com sucesso. O APK interno tem 28.151.270 bytes e SHA-256
-865fa361ad7f5ba9c226149ad8c401880dc7c8afa3ecb78ba99add1aec5fca8c.
-O APK é de debug; nao houve download local, instalacao ou teste em dispositivo
-Android, nem um teste de execucao interativa da cena.
+O workflow .github/workflows/android-apk.yml foi atualizado para Godot 4.7.2,
+mas ainda não foi executado depois dessa alteração. Os builds e runs listados
+abaixo são históricos de versões anteriores, não a validação do APK v3 4.7.2.
 
 Os comandos abaixo são um roteiro para uma máquina com editor, templates, JDK e
-Android SDK configurados. O build pelo Actions é a via validada; os comandos
-locais não foram executados neste workspace.
+Android SDK configurados. Os comandos locais não foram executados neste
+workspace; o build pelo Actions será a via de validação do APK novo.
 
 
 ================================================================================
@@ -30,8 +27,8 @@ locais não foram executados neste workspace.
 1.1 Editor Godot compatível
 
 Use o executavel do EDITOR Godot 4, não apenas o executavel de tempo de execução.
-O arquivo project.godot declara config/features com "4.8" e "GL Compatibility".
-O workflow usa Godot 4.8-stable e importou/exportou este projeto em modo headless.
+O arquivo project.godot declara config/features com "4.7" e "GL Compatibility".
+O workflow usa Godot 4.7.2-stable; a execução desse build ainda está pendente.
 Use uma versão compatível com esse projeto; se o editor informar incompatibilidade,
 siga a versão solicitada por ele.
 
@@ -313,21 +310,18 @@ STATUS NESTE WORKSPACE
 
 - Addon GDScript e referência Python: pt/en/py/js preservados; c/cpp/lua são
   dialetos didáticos com tradução para a VM, não scripting nativo completo.
-- Referência Python e smoke test GDScript no Godot: verificados. O módulo C++
-  opcional não teve build completo neste workspace; a verificação local de sintaxe
-  ficou pendente porque falta o header gerado gdextension_interface.gen.h.
-- Build Android pelo GitHub Actions: run 52154238482 concluida; artefato
-  simple-langs-android-debug ID 17993932430 publicado com
-  SimpleLangsDemo-debug.apk, smoke test de 17 verificacoes e assinatura debug
-  verificada. SHA-256 do APK interno:
+- Referência Python e smoke test GDScript no Godot: históricos de versões
+  anteriores; o build 4.7.2 ainda precisa ser executado.
+- APK v3 do editor personalizado 4.7.2: ainda não publicado nem testado em
+  dispositivo. A run v2 52173980735 e o artefato v2 são histórico do Godot 4.8,
+  não o APK novo.
+- Histórico do demo Android: run 52154238482, artefato
+  simple-langs-android-debug ID 17993932430, smoke test de 17 verificações e
+  assinatura verificada na versão anterior. SHA-256 registrado:
   865fa361ad7f5ba9c226149ad8c401880dc7c8afa3ecb78ba99add1aec5fca8c.
-  Esse checksum e historico da run citada; cada rebuild pode gerar outro valor.
-  Consulte a anotacao APK da run mais recente para o checksum atual.
-- Editor oficial Godot 4.8 Android: run 52152906720 concluida; artefato
-  godot-4.8-android-editor ID 17992319589 publicado. O APK oficial tem
-  627086184 bytes e SHA-256
-  00ca2ea2ba75153bc5177f1a5fb662eacdc58dfab94981d3b712a285dfe08149.
-  Nao há copia local nem teste em aparelho.
+- Histórico do editor oficial 4.8: run 52152906720 e artefato
+  godot-4.8-android-editor ID 17992319589. O workflow oficial foi convertido
+  para baixar o editor 4.7.2; não há cópia local nem teste em aparelho.
 - Tempo de execução interativo da cena e instalação em dispositivo Android: não
   testados aqui. Para instalar localmente, use adb e verifique com apksigner.
 

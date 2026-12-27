@@ -4,7 +4,11 @@ Simple Langs para Godot 4
 ================================================================================
 
 Bem-vindo! Este tutorial explica fundamentos de programacao e mostra como os
-mesmos conceitos aparecem nas quatro linguagens do Simple Langs:
+mesmos conceitos aparecem nos quatro dialetos originais do Simple Langs:
+
+Nota de catalogo: C, C++ e o Lua didatico tambem sao dialetos didacticos, mas
+nao tem secoes separadas neste tutorial. Consulte GUIA_LINGUAGENS.txt e a secao
+15 de TUTORIAL_LINGUAGENS.txt para o catalogo completo e os runtimes nativos.
 
     pt = Portugol Game     (.pgf)
     en = EasyScript        (.es)
@@ -71,9 +75,10 @@ pode ficar esperando um evento, como uma tecla ou uma colisao.
    contem project.godot e main.tscn.
 2. O addon esta em addons/simple_langs. Ele e escrito em GDScript e nao precisa
    ser compilado junto com o motor.
-3. Abra o projeto no Godot e execute main.tscn. A cena de demonstracao tem quatro
-   Labels, cada um com um filho SimpleScript e um arquivo de exemplo.
-4. Os quatro arquivos de demonstracao sao demo.pgf, demo.es, demo.mip e demo.mjs.
+3. Abra o projeto no Godot e execute main.tscn. A galeria gera exemplos 2D/3D
+   para os sete dialetos e um exemplo spawn.
+4. Os exemplos de movimento estao em examples/motion.pgf, .es, .mip, .mjs, .c,
+   .cpp e .lua; a galeria tambem usa spawn_2d.pgf e spawn_3d.lua.
 
 Para criar outro projeto:
 
@@ -81,13 +86,13 @@ Para criar outro projeto:
 2. Crie o no que sera controlado, por exemplo um Label, Node2D ou CharacterBody2D.
 3. Adicione um filho do tipo Node a esse no.
 4. Anexe res://addons/simple_langs/simple_script.gd a esse filho.
-5. Em Source File, escolha um arquivo .pgf, .es, .mip ou .mjs. Como alternativa,
-   preencha Script Text.
+5. Em Source File, escolha um arquivo .pgf, .es, .mip, .mjs, .c, .cpp, .cc,
+   .cxx ou .lua. Como alternativa, preencha Script Text.
 6. Configure Target Path para apontar ao no controlado.
 7. Deixe Auto Start ligado para executar on_start automaticamente.
 
-No modo Script Text, Dialect Id aceita pt, en, py ou js. Se Source File tiver uma
-extensao conhecida, a extensao tem precedencia sobre Dialect Id.
+No modo Script Text, Dialect Id aceita pt, en, py, js, c, cpp ou lua. Se Source
+File tiver uma extensao conhecida, a extensao tem precedencia sobre Dialect Id.
 
 Target Path usa caminhos de nos:
 
@@ -99,7 +104,7 @@ O padrao .. e conveniente quando o SimpleScript e filho do objeto controlado.
 
 
 ================================================================================
-3. SEU PRIMEIRO PROGRAMA NAS QUATRO LINGUAGENS
+3. SEU PRIMEIRO PROGRAMA NOS QUATRO DIALETOS ORIGINAIS
 ================================================================================
 
 Portugol Game (.pgf):
@@ -273,7 +278,7 @@ A divisao sempre produz um valor decimal. O operador % usa inteiros para o resto
 
 6.2 Textos (strings)
 
-Textos ficam entre aspas duplas nas quatro linguagens:
+Textos ficam entre aspas duplas nos quatro dialetos originais deste tutorial:
 
     definir nome = "Maria"
     dizer "Ola, " + nome
