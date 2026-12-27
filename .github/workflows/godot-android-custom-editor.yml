@@ -5,6 +5,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build-custom-editor:
@@ -90,6 +91,20 @@ jobs:
             test -s "$SWAPPY_DIR/$abi/libswappy_static.a"
           done
 
+      - name: Fetch CoreSix Android runtimes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash core_six_android/core-six/fetch_payload.sh "$RUNNER_TEMP/core-six-payload"
+
+      - name: Stage CoreSix in the editor
+        run: |
+          set -euo pipefail
+          python3 core_six_android/core-six/stage_editor.py "$GODOT_SOURCE" "$RUNNER_TEMP/core-six-payload"
+          READELF="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          for library in "$GODOT_SOURCE/platform/android/java/editor/src/main/jniLibs/arm64-v8a/"*.so; do
+            "$READELF" -h "$library" | grep -q 'AArch64'
+          done
+
       - name: Inspect Android build prerequisites
         run: |
           set -euxo pipefail
@@ -127,16 +142,26 @@ jobs:
           test -n "$APK"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --verbose "$APK"
+          for entry in \
+            assets/core_six/lua.gdextension \
+            assets/core_six/python.gdextension \
+            assets/core_six/javascript.gdextension \
+            lib/arm64-v8a/libluagdextension.android.template_debug.arm64.so \
+            lib/arm64-v8a/libluagdextension.android.template_release.arm64.so \
+            lib/arm64-v8a/libgodot-pocketpy.android.template_release.arm64.so \
+            lib/arm64-v8a/liblibram.android.arm64.so; do
+            unzip -Z1 "$APK" | grep -Fqx "$entry"
+          done
           sha256sum "$APK"
           stat -c '%s bytes' "$APK"
           mkdir -p build
-          cp "$APK" build/Godot-custom-android-editor.apk
+          cp "$APK" build/Godot-core-six-android-editor.apk
 
       - name: Upload custom editor APK
         uses: actions/upload-artifact@v6
         with:
-          name: godot-custom-android-editor
-          path: build/Godot-custom-android-editor.apk
+          name: godot-core-six-android-editor
+          path: build/Godot-core-six-android-editor.apk
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
