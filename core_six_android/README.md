@@ -40,9 +40,7 @@ descritor usam caminhos absolutos para `dlopen`; a extração evita depender de
 streams de `assets`. O retorno `user://` é proposital: esses descritores foram
 extraídos para `filesDir`, não permanecem como assets do APK. O workflow confere
 arquitetura AArch64, presença dos assets e símbolos de entrada. Essas verificações
-estáticas não substituem um teste interativo no aparelho. O workflow usa o
-artifact PocketPy imutável `11265043209`, com digest fixado; `build_pocketpy.sh`
-permanece disponível como fallback local de compilação da fonte.
+estáticas não substituem um teste interativo no aparelho.
 
 ## Entrega e teste no aparelho
 

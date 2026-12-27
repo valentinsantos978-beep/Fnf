@@ -56,27 +56,30 @@ copy_unique 'libluagdextension.android.template_debug.arm64.so' \
 copy_unique 'libluagdextension.android.template_release.arm64.so' \
   'libluagdextension.android.template_release.arm64.so'
 
-# Use the immutable CI artifact as the Actions payload so the build does not
-# depend on a local CMake build. The source build remains available for local
-# development through build_pocketpy.sh. The artifact digest is pinned because
-# Actions artifacts can expire.
-for attempt in 1 2 3; do
-  rm -f "$DOWNLOADS/godot-pocketpy.zip"
-  if gh api repos/spelltide-games/godot-pocketpy/actions/artifacts/11265043209/zip \
-    > "$DOWNLOADS/godot-pocketpy.zip" && \
-    unzip -t "$DOWNLOADS/godot-pocketpy.zip" > /dev/null; then
-    break
-  fi
-  if [ "$attempt" -eq 3 ]; then
-    echo "Could not download a valid PocketPy artifact after $attempt attempts" >&2
-    exit 1
-  fi
-  sleep 5
-done
-echo "10d301e3da32e9b109e1b7c8e3c38464c7e6ab912b5e3402da2eecd6b077953f  $DOWNLOADS/godot-pocketpy.zip" | sha256sum -c -
-unzip -q "$DOWNLOADS/godot-pocketpy.zip" -d "$EXTRACTED/pocketpy"
-copy_unique 'libgodot-pocketpy.android.template_release.arm64.so' \
-  'libgodot-pocketpy.android.template_release.arm64.so'
+# The Actions build compiles PocketPy from source with build_pocketpy.sh and
+# stages the library before calling this script. Keep the immutable artifact as
+# a local fallback; its digest is pinned because Actions artifacts can expire.
+if [ ! -s "$LIBS/libgodot-pocketpy.android.template_release.arm64.so" ]; then
+  for attempt in 1 2 3; do
+    rm -f "$DOWNLOADS/godot-pocketpy.zip"
+    if gh api repos/spelltide-games/godot-pocketpy/actions/artifacts/11265043209/zip \
+      > "$DOWNLOADS/godot-pocketpy.zip" && \
+      unzip -t "$DOWNLOADS/godot-pocketpy.zip" > /dev/null; then
+      break
+    fi
+    if [ "$attempt" -eq 3 ]; then
+      echo "Could not download a valid PocketPy artifact after $attempt attempts" >&2
+      exit 1
+    fi
+    sleep 5
+  done
+  echo "10d301e3da32e9b109e1b7c8e3c38464c7e6ab912b5e3402da2eecd6b077953f  $DOWNLOADS/godot-pocketpy.zip" | sha256sum -c -
+  unzip -q "$DOWNLOADS/godot-pocketpy.zip" -d "$EXTRACTED/pocketpy"
+  copy_unique 'libgodot-pocketpy.android.template_release.arm64.so' \
+    'libgodot-pocketpy.android.template_release.arm64.so'
+else
+  echo "Using source-built PocketPy library"
+fi
 
 # Libram is intentionally not downloaded: v0.1.0 targets Godot 4.8+, while
 # this editor is built from Godot 4.7.2. MiniJavaScript remains a didactic
