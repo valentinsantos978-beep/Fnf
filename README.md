@@ -97,7 +97,9 @@ O artefato remoto e `17993932430`; o APK interno tem 28.151.270 bytes e SHA-256
 `865fa361ad7f5ba9c226149ad8c401880dc7c8afa3ecb78ba99add1aec5fca8c`.
 O APK ainda nao foi baixado localmente nem instalado/testado em um dispositivo
 Android; consulte o guia completo para compilar localmente, configurar SDK/NDK e
-usar `adb`.
+usar `adb`. O SHA-256 pode mudar a cada rebuild: consulte a anotacao `APK` da run
+mais recente em Actions. Links: [demo Android](https://github.com/valentinsantos978-beep/Fnf/actions/runs/52154388220) e
+[editor oficial Android](https://github.com/valentinsantos978-beep/Fnf/actions/runs/52152906720).
 
 ## Módulo nativo opcional
 

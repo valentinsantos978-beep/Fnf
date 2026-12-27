@@ -313,13 +313,16 @@ STATUS NESTE WORKSPACE
 
 - Addon GDScript e referência Python: pt/en/py/js preservados; c/cpp/lua são
   dialetos didáticos com tradução para a VM, não scripting nativo completo.
-- Referência Python, parser dos scripts GDScript e sintaxe C++ do módulo: verificados
-  separadamente; isto não é um build completo do motor.
+- Referência Python e smoke test GDScript no Godot: verificados. O módulo C++
+  opcional não teve build completo neste workspace; a verificação local de sintaxe
+  ficou pendente porque falta o header gerado gdextension_interface.gen.h.
 - Build Android pelo GitHub Actions: run 52154238482 concluida; artefato
   simple-langs-android-debug ID 17993932430 publicado com
   SimpleLangsDemo-debug.apk, smoke test de 17 verificacoes e assinatura debug
   verificada. SHA-256 do APK interno:
   865fa361ad7f5ba9c226149ad8c401880dc7c8afa3ecb78ba99add1aec5fca8c.
+  Esse checksum e historico da run citada; cada rebuild pode gerar outro valor.
+  Consulte a anotacao APK da run mais recente para o checksum atual.
 - Editor oficial Godot 4.8 Android: run 52152906720 concluida; artefato
   godot-4.8-android-editor ID 17992319589 publicado. O APK oficial tem
   627086184 bytes e SHA-256
