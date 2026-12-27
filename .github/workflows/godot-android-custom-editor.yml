@@ -69,6 +69,12 @@ jobs:
             echo "PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           } >> "$GITHUB_ENV"
 
+      - name: Install Swappy frame pacing
+        run: |
+          set -euo pipefail
+          python3 "$GODOT_SOURCE/misc/scripts/install_swappy_android.py"
+          test -s "$GODOT_SOURCE/thirdparty/swappy-frame-pacing/arm64-v8a/libswappy_static.a"
+
       - name: Inspect Android build prerequisites
         run: |
           set -euxo pipefail
@@ -83,7 +89,7 @@ jobs:
         run: |
           cd "$GODOT_SOURCE"
           export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-17-temurin}"
-          scons platform=android arch=arm64 production=yes target=editor \
+          scons platform=android arch=arm64 production=yes target=editor swappy=yes \
             generate_apk=yes -j2 2>&1 | tee build-custom-editor.log
           status="${PIPESTATUS[0]}"
           echo "SCONS_EXIT=$status"
