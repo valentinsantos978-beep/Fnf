@@ -159,6 +159,8 @@ jobs:
       - name: Build Android editor
         run: |
           cd "$GODOT_SOURCE"
+          build_log="build-custom-editor.log"
+          trap 'status=$?; set +e; if [ "$status" -ne 0 ] && [ -f "$build_log" ]; then echo "::error::Build exit=$status"; echo "::error::Build log lines: $(wc -l < "$build_log")"; tail -n 160 "$build_log" | while IFS= read -r line; do echo "::error::BUILD_LOG:$line"; done; fi' EXIT
           export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-17-temurin}"
           # Keep the pinned stable version and make the CoreSix v5 versionCode deterministic.
           unset GODOT_VERSION_STATUS
