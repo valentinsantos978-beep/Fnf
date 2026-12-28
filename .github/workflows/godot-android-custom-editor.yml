@@ -263,6 +263,24 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq binutils-aarch64-linux-gnu llvm
 
+      - name: Install Android NDK for symbol inspection
+        run: |
+          set -euo pipefail
+          export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          mkdir -p "$ANDROID_HOME/cmdline-tools" "$RUNNER_TEMP/android-cli"
+          curl -fL --retry 3 \
+            -o "$RUNNER_TEMP/android-commandline-tools.zip" \
+            "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+          unzip -q "$RUNNER_TEMP/android-commandline-tools.zip" -d "$RUNNER_TEMP/android-cli"
+          mv "$RUNNER_TEMP/android-cli/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          set +o pipefail
+          yes | sdkmanager --licenses
+          set -o pipefail
+          sdkmanager "ndk;29.0.14206865"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+
       - name: Inspect immutable artifacts
         env:
           GH_TOKEN: ${{ github.token }}
@@ -308,6 +326,21 @@ jobs:
             else
               echo "::notice title=PocketPy $label llvm-nm::not installed"
             fi
+            local ndk_bin ndk_nm ndk_output ndk_status ndk_readelf_output
+            ndk_bin="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
+            ndk_nm="$ndk_bin/llvm-nm"
+            set +e
+            ndk_output=$("$ndk_nm" -D --defined-only "$so" 2>&1)
+            ndk_status=$?
+            set -e
+            echo "NDK llvm-nm status=$ndk_status"
+            echo "$ndk_output" | grep -F 'godot_pocketpy_library_init' || true
+            echo "::notice title=PocketPy $label NDK nm status::$ndk_status; $(printf '%s' "$ndk_output" | grep -F 'godot_pocketpy_library_init' | tr '\n' ' ' | cut -c1-1500)"
+            if [ "$ndk_status" -ne 0 ]; then
+              echo "::notice title=PocketPy $label NDK nm diagnostic::$(printf '%s' "$ndk_output" | head -c 1500 | tr '\n' ' ')"
+            fi
+            ndk_readelf_output=$("$ndk_bin/llvm-readelf" --dyn-syms --wide "$so" 2>&1 || true)
+            echo "::notice title=PocketPy $label NDK readelf::$({ printf '%s' "$ndk_readelf_output" | grep -F 'godot_pocketpy_library_init' || true; } | tr '\n' ' ' | cut -c1-1500)"
           }
           inspect_artifact 11265018154 a6eabcf937595d4970d360cb959c74961ccaabe49c1914afbf48d47fc17bb5b9 android
           inspect_artifact 11265043209 10d301e3da32e9b109e1b7c8e3c38464c7e6ab912b5e3402da2eecd6b077953f merged
