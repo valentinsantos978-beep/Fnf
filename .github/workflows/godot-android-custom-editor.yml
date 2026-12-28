@@ -157,6 +157,7 @@ jobs:
           scons --version
 
       - name: Build Android editor
+        id: build
         run: |
           cd "$GODOT_SOURCE"
           build_log="build-custom-editor.log"
@@ -183,6 +184,33 @@ jobs:
           fi
           test "$status" -eq 0
           find bin/android_editor_builds -maxdepth 1 -type f -name '*.apk' -print
+
+      - name: Preserve failed build log for diagnostics
+        if: always() && steps.build.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          log="$GODOT_SOURCE/build-custom-editor.log"
+          if [ ! -f "$log" ]; then
+            echo "::warning::Build log not found"
+            exit 0
+          fi
+          payload="$RUNNER_TEMP/build-log-payload.json"
+          LOG_PATH="$log" python3 - <<'PY' > "$payload"
+          import json
+          import os
+          from pathlib import Path
+          print(json.dumps({
+              "content": Path(os.environ["LOG_PATH"]).read_text(encoding="utf-8", errors="replace"),
+              "encoding": "utf-8",
+          }))
+          PY
+          if ! blob="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/blobs" --input "$payload" --jq .sha)"; then
+            echo "::warning::Could not preserve the build log"
+            exit 0
+          fi
+          echo "::notice::BUILD_LOG_BLOB=$blob"
 
       - name: Verify editor APK
         run: |
