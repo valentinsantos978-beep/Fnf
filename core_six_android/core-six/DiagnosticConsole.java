@@ -99,6 +99,9 @@ public final class DiagnosticConsole {
         ViewCompat.setOnApplyWindowInsetsListener(overlay, (view, windowInsets) -> {
             Insets insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
             view.setPadding(insets.left, insets.top, insets.right, insets.bottom);
+            if (!bubbleMoved && bubble != null && bubble.getVisibility() == View.VISIBLE) {
+                positionBubbleAtBottom();
+            }
             return windowInsets;
         });
         ViewCompat.requestApplyInsets(overlay);
@@ -140,6 +143,14 @@ public final class DiagnosticConsole {
         panel.addView(statusView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        TextView scopeView = new TextView(activity);
+        scopeView.setText("Escopo: logs do próprio app; logcat geral exige ADB, root ou Shizuku.");
+        scopeView.setTextColor(Color.rgb(175, 185, 195));
+        scopeView.setTextSize(9);
+        scopeView.setPadding(0, 0, 0, dp(4));
+        panel.addView(scopeView, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         scrollView = new ScrollView(activity);
         scrollView.setFillViewport(true);
         logView = new TextView(activity);
@@ -173,6 +184,8 @@ public final class DiagnosticConsole {
         bubble.setTextSize(10);
         bubble.setTypeface(Typeface.DEFAULT_BOLD);
         bubble.setAllCaps(false);
+        bubble.setMinWidth(0);
+        bubble.setMinHeight(0);
         bubble.setPadding(0, 0, 0, 0);
         bubble.setContentDescription("Abrir console de diagnóstico");
         GradientDrawable bubbleBackground = new GradientDrawable();
@@ -236,8 +249,10 @@ public final class DiagnosticConsole {
         int size = dp(58);
         int right = dp(16);
         int bottom = dp(16);
-        bubbleLayoutParams.leftMargin = Math.max(0, overlay.getWidth() - size - right);
-        bubbleLayoutParams.topMargin = Math.max(0, overlay.getHeight() - size - bottom);
+        int horizontalInsets = overlay.getPaddingLeft() + overlay.getPaddingRight();
+        int verticalInsets = overlay.getPaddingTop() + overlay.getPaddingBottom();
+        bubbleLayoutParams.leftMargin = Math.max(0, overlay.getWidth() - horizontalInsets - size - right);
+        bubbleLayoutParams.topMargin = Math.max(0, overlay.getHeight() - verticalInsets - size - bottom);
         bubble.setLayoutParams(bubbleLayoutParams);
     }
 
@@ -258,8 +273,10 @@ public final class DiagnosticConsole {
                     bubbleMoved = true;
                 }
                 if (touchDragged) {
-                    int maxLeft = Math.max(0, overlay.getWidth() - bubble.getWidth());
-                    int maxTop = Math.max(0, overlay.getHeight() - bubble.getHeight());
+                    int horizontalInsets = overlay.getPaddingLeft() + overlay.getPaddingRight();
+                    int verticalInsets = overlay.getPaddingTop() + overlay.getPaddingBottom();
+                    int maxLeft = Math.max(0, overlay.getWidth() - horizontalInsets - bubble.getWidth());
+                    int maxTop = Math.max(0, overlay.getHeight() - verticalInsets - bubble.getHeight());
                     bubbleLayoutParams.leftMargin = clamp(
                             touchStartLeft + Math.round(distanceX), 0, maxLeft);
                     bubbleLayoutParams.topMargin = clamp(
