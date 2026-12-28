@@ -157,21 +157,14 @@ jobs:
           scons --version
 
       - name: Build Android editor
-        id: build
         run: |
           cd "$GODOT_SOURCE"
-          build_log="build-custom-editor.log"
-          trap 'status=$?; set +e; if [ "$status" -ne 0 ] && [ -f "$build_log" ]; then echo "::error::Build exit=$status"; echo "::error::Build log lines: $(wc -l < "$build_log")"; echo "::error::Relevant build lines:"; grep -n -i -E "error|failed|failure|killed|segmentation|no space|cannot|undefined|exception|gradle|javac|kotlin" "$build_log" | tail -n 100 | while IFS= read -r line; do echo "::error::BUILD_ERROR:$line"; done; tail -n 300 "$build_log" | while IFS= read -r line; do echo "::error::BUILD_LOG:$line"; done; fi' EXIT
           export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-17-temurin}"
           # Keep the pinned stable version and make the CoreSix v5 versionCode deterministic.
           unset GODOT_VERSION_STATUS
-          # GitHub's bash shell may use -e and pipefail. Disable -e just for
-          # the pipeline so a compiler failure reaches the diagnostic tail below.
-          set +e
           scons platform=android arch=arm64 production=yes target=editor swappy=yes \
             generate_apk=yes -j2 2>&1 | tee build-custom-editor.log
           status="${PIPESTATUS[0]}"
-          set -e
           echo "SCONS_EXIT=$status"
           if [ "$status" -ne 0 ]; then
             echo "::error::SCONS_EXIT=$status"
@@ -184,33 +177,6 @@ jobs:
           fi
           test "$status" -eq 0
           find bin/android_editor_builds -maxdepth 1 -type f -name '*.apk' -print
-
-      - name: Preserve failed build log for diagnostics
-        if: always() && steps.build.outcome == 'failure'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          log="$GODOT_SOURCE/build-custom-editor.log"
-          if [ ! -f "$log" ]; then
-            echo "::warning::Build log not found"
-            exit 0
-          fi
-          payload="$RUNNER_TEMP/build-log-payload.json"
-          LOG_PATH="$log" python3 - <<'PY' > "$payload"
-          import json
-          import os
-          from pathlib import Path
-          print(json.dumps({
-              "content": Path(os.environ["LOG_PATH"]).read_text(encoding="utf-8", errors="replace"),
-              "encoding": "utf-8",
-          }))
-          PY
-          if ! blob="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/blobs" --input "$payload" --jq .sha)"; then
-            echo "::warning::Could not preserve the build log"
-            exit 0
-          fi
-          echo "::notice::BUILD_LOG_BLOB=$blob"
 
       - name: Verify editor APK
         run: |

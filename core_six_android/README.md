@@ -69,8 +69,13 @@ permitir atualização pelo Android. O APK v3 permanece como histórico; a run v
 `52173980735` é histórico do editor Godot 4.8. A instalação e o teste visual no
 dispositivo continuam pendentes.
 
-O APK v5 ainda precisa ser compilado e validado no aparelho. Para testar a versão
-v5, instale-a em um dispositivo Android arm64 e verifique:
+O APK v5 foi compilado e publicado na release `core-six-android-editor-v5`, pela run
+`52346899000` (concluída com sucesso). O build verificiu assinatura, arquitetura
+arm64, símbolos e `versionCode` `40702505`; o arquivo tem `180268201` bytes.
+Baixe em:
+`https://github.com/valentinsantos978-beep/Fnf/releases/download/core-six-android-editor-v5/Godot-core-six-android-editor-v5.apk`.
+A instalação, o console e o teste visual no Moto g 34 continuam pendentes de validação
+no aparelho. Para testar a versão v5, instale-a em um dispositivo Android arm64 e verifique:
 
 1. abertura de um projeto existente com o celular deitado de lado, conferindo
    se a interface não está mais esticada verticalmente e se os paineis cabem;
