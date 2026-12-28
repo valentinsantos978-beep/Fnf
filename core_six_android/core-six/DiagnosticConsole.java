@@ -33,7 +33,7 @@ public final class DiagnosticConsole {
     private final Activity activity;
 
     private FrameLayout overlay;
-    private View panel;
+    private LinearLayout panel;
     private Button bubble;
     private FrameLayout.LayoutParams bubbleLayoutParams;
     private ScrollView scrollView;

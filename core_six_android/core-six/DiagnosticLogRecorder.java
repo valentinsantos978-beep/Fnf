@@ -4,7 +4,6 @@ import android.content.Context;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.Process;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
@@ -216,7 +215,7 @@ final class DiagnosticLogRecorder {
         writer.newLine();
         writer.write("Android: " + Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + ")");
         writer.newLine();
-        writer.write("Package: " + context.getPackageName() + "; PID: " + Process.myPid());
+        writer.write("Package: " + context.getPackageName() + "; PID: " + android.os.Process.myPid());
         writer.newLine();
         writer.write("Scope: logcat accessible to this app UID; no other apps' logs are requested.");
         writer.newLine();
