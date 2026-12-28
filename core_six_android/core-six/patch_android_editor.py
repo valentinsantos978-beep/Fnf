@@ -126,10 +126,10 @@ def patch_editor_settings(root: Path) -> None:
         """float EditorSettings::get_auto_display_scale() {
 #ifdef ANDROID_ENABLED
 	// Density buckets can produce extreme editor scales on phones. Keep the
-	// automatic scale bounded so side docks and touch targets retain room.
-	// The user can still choose a Custom scale in Editor Settings.
+	// automatic scale at the normal 100% size or smaller so controls do not
+	// grow beyond the landscape workspace.
 	const float screen_scale = DisplayServer::get_singleton()->screen_get_scale(DisplayServerEnums::SCREEN_OF_MAIN_WINDOW);
-	return CLAMP(screen_scale, 0.75f, 1.25f);
+	return CLAMP(screen_scale, 0.5f, 1.0f);
 #endif
 #ifdef LINUXBSD_ENABLED""",
     )
@@ -143,6 +143,86 @@ def patch_editor_settings(root: Path) -> None:
 #else
 	EDITOR_SETTING_BASIC(Variant::INT, PROPERTY_HINT_ENUM, "interface/touchscreen/touch_actions_panel", 1, touch_actions_panel_hints)
 #endif""",
+    )
+
+
+def patch_editor_scale(root: Path) -> None:
+    """Bound saved and preset scales as well as the automatic scale."""
+    scale = root / "editor/themes/editor_scale.cpp"
+    replace_once(
+        scale,
+        '#include "editor_scale.h"\n',
+        '''#include "editor_scale.h"
+
+#ifdef ANDROID_ENABLED
+#include "servers/display/display_server.h"
+#endif
+''',
+    )
+    replace_once(
+        scale,
+        """void EditorScale::set_scale(float p_scale) {
+\t_scale = p_scale;
+}""",
+        """void EditorScale::set_scale(float p_scale) {
+#ifdef ANDROID_ENABLED
+\t// Phone builds use the normal 100% editor scale or smaller. Also account
+\t// for the usable area so a saved large scale cannot push the workspace
+\t// beyond the bottom of a landscape screen.
+\tfloat maximum_scale = 1.0f;
+\tDisplayServer *display_server = DisplayServer::get_singleton();
+\tif (display_server) {
+\t\tRect2i safe_area = display_server->get_display_safe_area();
+\t\tif (safe_area.size.x <= 0 || safe_area.size.y <= 0) {
+\t\t\tsafe_area = display_server->screen_get_usable_rect();
+\t\t}
+\t\tif (safe_area.size.x > 0 && safe_area.size.y > 0) {
+\t\t\tmaximum_scale = MIN(maximum_scale, MIN(safe_area.size.x / 1024.0f, safe_area.size.y / 600.0f));
+\t\t}
+\t}
+\tmaximum_scale = MAX(maximum_scale, 0.5f);
+\t_scale = CLAMP(p_scale, 0.5f, maximum_scale);
+#else
+\t_scale = p_scale;
+#endif
+}""",
+    )
+
+
+def patch_editor_renderer(root: Path) -> None:
+    """Avoid the Android Vulkan swapchain UI stretching in the editor only."""
+    main = root / "main/main.cpp"
+    replace_once(
+        main,
+        """\t// always convert to lower case for consistency in the code
+\trendering_driver = rendering_driver.to_lower();""",
+        """#ifdef ANDROID_ENABLED
+\tif ((editor && !cmdline_tool) || project_manager) {
+\t\t// Vulkan swapchain resizing can stretch the Android editor UI in
+\t\t// landscape. Use Compatibility for the editor itself; exported games
+\t\t// continue to use their own project renderer.
+\t\trendering_method = "gl_compatibility";
+\t\trendering_driver = "opengl3";
+\t\trendering_method_source = OS::RenderingSource::RENDERING_SOURCE_FALLBACK;
+\t\trendering_driver_source = OS::RenderingSource::RENDERING_SOURCE_FALLBACK;
+\t}
+#endif
+
+\t// always convert to lower case for consistency in the code
+\trendering_driver = rendering_driver.to_lower();""",
+    )
+
+
+def patch_editor_version(root: Path) -> None:
+    """Make the CoreSix v4 APK newer than the v3 build of Godot 4.7.2."""
+    gradle = root / "platform/android/java/editor/build.gradle"
+    replace_once(
+        gradle,
+        "    return (libraryVersionCode * editorBuildNumberOffset) + getEditorBuildNumber()\n",
+        """    // The v3 APK uses the stock Godot 4.7.2 version code. Keep CoreSix
+    // releases monotonic so Android can install v4 as an update.
+    return (libraryVersionCode * editorBuildNumberOffset) + getEditorBuildNumber() + 4
+""",
     )
 
 
@@ -196,16 +276,6 @@ def patch_project_dialog(root: Path) -> None:
     )
     replace_once(
         dialog,
-        '\t\tString renderer_type = renderer_button_group->get_pressed_button()->get_meta(SNAME("rendering_method"));',
-        """#ifdef ANDROID_ENABLED
-		// Compatibility is the reliable quick-create choice on Android phones.
-		String renderer_type = "gl_compatibility";
-#else
-		String renderer_type = renderer_button_group->get_pressed_button()->get_meta(SNAME("rendering_method"));
-#endif""",
-    )
-    replace_once(
-        dialog,
         '\t\tinitial_settings["application/config/icon"] = "res://icon.svg";',
         """\t\tinitial_settings["application/config/icon"] = "res://icon.svg";
 #ifdef ANDROID_ENABLED
@@ -238,32 +308,6 @@ def patch_project_dialog(root: Path) -> None:
 	vcs_metadata_selection->select((int)EditorVCSInterface::VCSMetadata::NONE);
 #endif""",
     )
-    replace_once(
-        dialog,
-        """\t\t\tname_container->show();
-\t\t\tinstall_path_container->hide();
-\t\t\trenderer_container->show();
-\t\t\tdefault_files_container->show();""",
-        """\t\t\tname_container->show();
-\t\t\tinstall_path_container->hide();
-#ifdef ANDROID_ENABLED
-			// Keep the phone dialog to name/location and the automatic starter
-			// files. Advanced renderer and VCS choices remain in Project Settings.
-			List<BaseButton *> buttons;
-			renderer_button_group->get_buttons(&buttons);
-			for (BaseButton *button : buttons) {
-				if (button->get_meta(SNAME("rendering_method")) == "gl_compatibility") {
-					button->set_pressed(true);
-				}
-			}
-			_renderer_selected();
-			renderer_container->hide();
-			default_files_container->hide();
-#else
-			renderer_container->show();
-			default_files_container->show();
-#endif""",
-    )
 
 
 def main() -> None:
@@ -274,14 +318,18 @@ def main() -> None:
     check_version(root)
 
     patch_editor_settings(root)
+    patch_editor_scale(root)
+    patch_editor_renderer(root)
+    patch_editor_version(root)
     patch_orientation(root)
     patch_project_manager(root)
     patch_project_dialog(root)
     write_project_files_header(root)
 
     print(
-        "Godot 4.7.2 phone editor patched: bounded scale, landscape, compact "
-        "quick-project flow, and embedded language guide"
+        "Godot 4.7.2 phone editor patched: Compatibility editor renderer, "
+        "bounded editor scale, landscape, compact quick-project flow, and "
+        "embedded language guide"
     )
 
 
