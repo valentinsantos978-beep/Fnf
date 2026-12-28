@@ -3,7 +3,7 @@
 Este diretório contém a implementação do editor Android personalizado baseado na
 tag oficial **Godot 4.7.2-stable**. O workflow
 `.github/workflows/godot-android-custom-editor.yml` está configurado para compilar
-o editor e publicar `Godot-core-six-android-editor-v5.apk`.
+o editor e publicar `Godot-core-six-android-editor-v6.apk`.
 
 ## Escopo das linguagens
 
@@ -35,7 +35,7 @@ touch começa desligado e pode ser reativado nas configurações do editor.
 
 ## Console de diagnóstico no editor
 
-A versão v5 adiciona um terminal dentro do editor Android e do Project Manager.
+As versões v5 e v6 incluem um terminal dentro do editor Android e do Project Manager.
 Ele grava continuamente as mensagens acessíveis do `logcat` do **UID do próprio
 aplicativo**, incluindo os processos do editor e as mensagens nativas do Godot,
 sem pedir `READ_LOGS`. O painel permite minimizar
@@ -62,6 +62,13 @@ estáticas não substituem um teste interativo no aparelho.
 
 ## Entrega e teste no aparelho
 
+O candidato v6 adiciona um workaround somente para o editor e o Project Manager:
+ele mantém o padding de safe area consistente desde a primeira layout e força uma
+nova superfície ao mudar de orientação, restaurando o tamanho pelo layout em
+seguida. O renderer e o comportamento dos jogos exportados não são alterados. O
+APK ainda precisa ser compilado e validado visualmente no Moto g 34; não deve ser
+apresentado como correção confirmada antes desse teste.
+
 O APK v4 está publicado na release `core-six-android-editor-v4`, gerada pela run
 `52198894770` (concluída com sucesso). O build verificou assinatura, arquitetura
 arm64, símbolos e `versionCode` `40702504`, maior que o valor padrão do v3, para
@@ -75,7 +82,7 @@ arm64, símbolos e `versionCode` `40702505`; o arquivo tem `180268201` bytes.
 Baixe em:
 `https://github.com/valentinsantos978-beep/Fnf/releases/download/core-six-android-editor-v5/Godot-core-six-android-editor-v5.apk`.
 A instalação, o console e o teste visual no Moto g 34 continuam pendentes de validação
-no aparelho. Para testar a versão v5, instale-a em um dispositivo Android arm64 e verifique:
+no aparelho. Para testar o candidato v6, instale-o em um dispositivo Android arm64 e verifique:
 
 1. abertura de um projeto existente com o celular deitado de lado, conferindo
    se a interface não está mais esticada verticalmente e se os paineis cabem;

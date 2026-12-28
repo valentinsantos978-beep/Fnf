@@ -214,14 +214,14 @@ def patch_editor_renderer(root: Path) -> None:
 
 
 def patch_editor_version(root: Path) -> None:
-    """Make the CoreSix v5 APK newer than earlier custom editor builds."""
+    """Make the CoreSix v6 APK newer than earlier custom editor builds."""
     gradle = root / "platform/android/java/editor/build.gradle"
     replace_once(
         gradle,
         "    return (libraryVersionCode * editorBuildNumberOffset) + getEditorBuildNumber()\n",
         """    // The v3 APK uses the stock Godot 4.7.2 version code. Keep CoreSix
-    // releases monotonic so Android can install v5 as an update.
-    return (libraryVersionCode * editorBuildNumberOffset) + getEditorBuildNumber() + 5
+    // releases monotonic so Android can install v6 as an update.
+    return (libraryVersionCode * editorBuildNumberOffset) + getEditorBuildNumber() + 6
 """,
     )
 
@@ -244,8 +244,17 @@ def patch_orientation(root: Path) -> None:
 
 
 def patch_diagnostic_console(root: Path) -> None:
-    """Attach the self-contained diagnostic terminal to editor activities only."""
+    """Attach diagnostics and keep editor inset state consistent from startup."""
     activity = root / "platform/android/java/editor/src/main/java/org/godotengine/editor/BaseGodotEditor.kt"
+    replace_once(
+        activity,
+        "\t\tif (editorWindowInfo == EDITOR_MAIN_INFO || editorWindowInfo == RUN_GAME_INFO) {\n"
+        "\t\t\tenableEdgeToEdge()\n"
+        "\t\t}\n",
+        "\t\tif (editorWindowInfo == RUN_GAME_INFO) {\n"
+        "\t\t\tenableEdgeToEdge()\n"
+        "\t\t}\n",
+    )
     replace_once(
         activity,
         "\tprivate var activeWorkspace: String? = null\n",
@@ -258,9 +267,20 @@ def patch_diagnostic_console(root: Path) -> None:
         "\t\tsuper.onCreate(savedInstanceState)\n",
         "\t\tsuper.onCreate(savedInstanceState)\n\n"
         "\t\tif (editorWindowInfo == EDITOR_MAIN_INFO) {\n"
+        "\t\t\t// Keep Godot's inset state consistent from the first layout.\n"
+        "\t\t\t// The AndroidX call above is only for game activities; the editor\n"
+        "\t\t\t// uses safe-area padding to avoid stale SurfaceView buffers.\n"
+        "\t\t\tgodot?.enableEdgeToEdge(false, true)\n"
+        "\t\t}\n\n"
+        "\t\tif (editorWindowInfo == EDITOR_MAIN_INFO) {\n"
         "\t\t\tdiagnosticConsole = DiagnosticConsole(this)\n"
         "\t\t\tdiagnosticConsole?.start()\n"
         "\t\t}\n",
+    )
+    replace_once(
+        activity,
+        "\t\t\t\tenableEdgeToEdge(isInEdgeToEdgeMode(), true)\n",
+        "\t\t\t\tenableEdgeToEdge(if (editorWindowInfo == EDITOR_MAIN_INFO) false else isInEdgeToEdgeMode(), true)\n",
     )
     replace_once(
         activity,
@@ -268,6 +288,107 @@ def patch_diagnostic_console(root: Path) -> None:
         "\t\tdiagnosticConsole?.close()\n"
         "\t\tdiagnosticConsole = null\n"
         "\t\tgradleBuildProvider.buildEnvDisconnect()\n",
+    )
+
+
+def patch_surface_refresh(root: Path) -> None:
+    """Refresh the editor SurfaceView after Android orientation/activity changes.
+
+    Android can retain a stale buffer transform/size when the editor activity
+    changes orientation. Letting SurfaceView publish a new size and then return
+    to MATCH_PARENT makes it request a correctly sized surface again. This is
+    editor-only; exported games and their renderers are not changed.
+    """
+    activity = next(
+        (root / "platform/android/java/editor/src/main/java").rglob("BaseGodotEditor.kt")
+    )
+    replace_once(
+        activity,
+        "\tprivate var diagnosticConsole: DiagnosticConsole? = null\n",
+        "\tprivate var diagnosticConsole: DiagnosticConsole? = null\n"
+        "\tprivate var surfaceRefreshGeneration = 0\n",
+    )
+    replace_once(
+        activity,
+        "\tprivate fun updateWindowAppearance() {\n",
+        """\tprivate fun scheduleEditorSurfaceRefresh(delayMs: Long) {
+\t\t// Only editor and Project Manager use EDITOR_MAIN_INFO. Game activities
+\t\t// must keep their own surface and renderer behavior.
+\t\tif (getEditorWindowInfo() != EDITOR_MAIN_INFO) {
+\t\t\treturn
+\t\t}
+\t\tval view = godot?.renderView?.view ?: return
+\t\tsurfaceRefreshGeneration += 1
+\t\tval generation = surfaceRefreshGeneration
+\t\tview.postDelayed(Runnable {
+\t\t\tif (generation != surfaceRefreshGeneration || !view.isAttachedToWindow) {
+\t\t\t\treturn@Runnable
+\t\t\t}
+\t\t\tval width = view.width
+\t\t\tval height = view.height
+\t\t\tif (width <= 0 || height <= 2) {
+\t\t\t\tLog.w(TAG, "CoreSix surface refresh skipped: ${width}x${height}")
+\t\t\t\treturn@Runnable
+\t\t\t}
+\t\t\tLog.i(TAG, "CoreSix surface refresh before: ${width}x${height}; config=${resources.configuration.orientation}; display=${resources.displayMetrics.widthPixels}x${resources.displayMetrics.heightPixels}")
+\t\t\t// A two-pixel temporary size forces Android to recreate the surface
+\t\t\t// buffer. Restore MATCH_PARENT afterwards instead of leaving a fixed size.
+\t\t\tview.holder.setFixedSize(width, height - 2)
+\t\t\tview.postDelayed(Runnable {
+\t\t\t\tif (generation != surfaceRefreshGeneration || !view.isAttachedToWindow) {
+\t\t\t\t\treturn@Runnable
+\t\t\t\t}
+\t\t\t\tview.holder.setSizeFromLayout()
+\t\t\t\tLog.i(TAG, "CoreSix surface refresh restored: view=${view.width}x${view.height}; config=${resources.configuration.orientation}")
+\t\t\t}, 250)
+\t\t}, delayMs)
+\t}
+
+\tprivate fun updateWindowAppearance() {
+""",
+    )
+    replace_once(
+        activity,
+        "\t\tsuper.onConfigurationChanged(newConfig)\n",
+        "\t\tsuper.onConfigurationChanged(newConfig)\n"
+        "\t\tscheduleEditorSurfaceRefresh(300)\n",
+    )
+    replace_once(
+        activity,
+        "\t\t\tupdateWindowAppearance()\n",
+        "\t\t\tupdateWindowAppearance()\n"
+        "\t\t\tscheduleEditorSurfaceRefresh(300)\n",
+    )
+    replace_once(
+        activity,
+        "\t\tsuper.onResume()\n\t\tupdateWindowAppearance()\n",
+        "\t\tsuper.onResume()\n"
+        "\t\tupdateWindowAppearance()\n"
+        "\t\tscheduleEditorSurfaceRefresh(300)\n",
+    )
+    replace_once(
+        activity,
+        "\t\tdiagnosticConsole?.close()\n",
+        "\t\tsurfaceRefreshGeneration += 1\n"
+        "\t\tdiagnosticConsole?.close()\n",
+    )
+
+
+def patch_surface_diagnostics(root: Path) -> None:
+    """Log the sizes delivered to the Compatibility renderer without changing it."""
+    renderer = next(
+        path
+        for path in (root / "platform/android/java/lib/src/main/java").rglob("GodotRenderer.java")
+        if path.parent.name == "gl"
+    )
+    replace_once(
+        renderer,
+        "\tpublic void onSurfaceChanged(GL10 gl, int width, int height) {\n"
+        "\t\tGodotLib.resize(null, width, height);\n",
+        "\tpublic void onSurfaceChanged(GL10 gl, int width, int height) {\n"
+        "\t\t// Diagnostic only: do not alter the renderer or its resize behavior.\n"
+        "\t\tLog.i(TAG, \"CoreSix surfaceChanged: \" + width + \"x\" + height);\n"
+        "\t\tGodotLib.resize(null, width, height);\n",
     )
 
 
@@ -351,6 +472,8 @@ def main() -> None:
     patch_editor_version(root)
     patch_orientation(root)
     patch_diagnostic_console(root)
+    patch_surface_refresh(root)
+    patch_surface_diagnostics(root)
     patch_project_manager(root)
     patch_project_dialog(root)
     write_project_files_header(root)
