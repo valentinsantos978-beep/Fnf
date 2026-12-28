@@ -244,17 +244,8 @@ def patch_orientation(root: Path) -> None:
 
 
 def patch_diagnostic_console(root: Path) -> None:
-    """Attach diagnostics and keep editor inset state consistent from startup."""
+    """Attach the self-contained diagnostic terminal to editor activities only."""
     activity = root / "platform/android/java/editor/src/main/java/org/godotengine/editor/BaseGodotEditor.kt"
-    replace_once(
-        activity,
-        "\t\tif (editorWindowInfo == EDITOR_MAIN_INFO || editorWindowInfo == RUN_GAME_INFO) {\n"
-        "\t\t\tenableEdgeToEdge()\n"
-        "\t\t}\n",
-        "\t\tif (editorWindowInfo == RUN_GAME_INFO) {\n"
-        "\t\t\tenableEdgeToEdge()\n"
-        "\t\t}\n",
-    )
     replace_once(
         activity,
         "\tprivate var activeWorkspace: String? = null\n",
@@ -267,20 +258,9 @@ def patch_diagnostic_console(root: Path) -> None:
         "\t\tsuper.onCreate(savedInstanceState)\n",
         "\t\tsuper.onCreate(savedInstanceState)\n\n"
         "\t\tif (editorWindowInfo == EDITOR_MAIN_INFO) {\n"
-        "\t\t\t// Keep Godot's inset state consistent from the first layout.\n"
-        "\t\t\t// The AndroidX call above is only for game activities; the editor\n"
-        "\t\t\t// uses safe-area padding to avoid stale SurfaceView buffers.\n"
-        "\t\t\tgodot?.enableEdgeToEdge(false, true)\n"
-        "\t\t}\n\n"
-        "\t\tif (editorWindowInfo == EDITOR_MAIN_INFO) {\n"
         "\t\t\tdiagnosticConsole = DiagnosticConsole(this)\n"
         "\t\t\tdiagnosticConsole?.start()\n"
         "\t\t}\n",
-    )
-    replace_once(
-        activity,
-        "\t\t\t\tenableEdgeToEdge(isInEdgeToEdgeMode(), true)\n",
-        "\t\t\t\tenableEdgeToEdge(if (editorWindowInfo == EDITOR_MAIN_INFO) false else isInEdgeToEdgeMode(), true)\n",
     )
     replace_once(
         activity,

@@ -1,6 +1,7 @@
 package org.godotengine.editor;
 
 import android.content.Context;
+import android.util.Log;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -14,6 +15,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 import org.godotengine.godot.Godot;
+import org.godotengine.godot.GodotLib;
 import org.godotengine.godot.plugin.GodotPlugin;
 
 /** Registers the native language runtimes bundled in the custom Android editor. */
@@ -37,12 +39,42 @@ public final class CoreSixPlugin extends GodotPlugin {
         return "CoreSix";
     }
 
+    private void createPocketPyIndexDirectory() {
+        // PocketPy's editor plugin writes this index automatically. The runtime
+        // is loaded by the editor APK, so the optional addon may not have been
+        // unpacked into the current project yet. Create only its directory;
+        // never replace addon files or touch Project Manager/game activities.
+        Godot godot = getGodot();
+        if (godot == null || !godot.isEditorHint() || godot.isProjectManagerHint()) {
+            return;
+        }
+        String resourceDirectory = GodotLib.getProjectResourceDir();
+        if (resourceDirectory == null || resourceDirectory.isEmpty()) {
+            return;
+        }
+        File projectDirectory = new File(resourceDirectory);
+        if (!projectDirectory.isAbsolute()) {
+            Log.w(getPluginName(), "Ignoring non-absolute Godot project path: " + resourceDirectory);
+            return;
+        }
+        File indexDirectory = new File(projectDirectory, "addons/godot-pocketpy/typings/godot");
+        if (!indexDirectory.isDirectory() && !indexDirectory.mkdirs()) {
+            throw new IllegalStateException("Could not create PocketPy index directory " + indexDirectory);
+        }
+        Log.i(getPluginName(), "Ready for PocketPy index: " + indexDirectory);
+    }
+
     @Override
     public Set<String> getPluginGDExtensionLibrariesPaths() {
         Context context = getContext();
         if (context == null) {
             throw new IllegalStateException("CoreSix requires an Android context");
         }
+
+        // GDExtension loading happens after ProjectSettings is ready and before
+        // the editor creates its own plugins. Create the index directory at this
+        // deterministic point, before PocketPy's deferred index rebuild runs.
+        createPocketPyIndexDirectory();
 
         File directory = new File(context.getFilesDir(), "core_six");
         if (!directory.isDirectory() && !directory.mkdirs()) {

@@ -63,11 +63,14 @@ estáticas não substituem um teste interativo no aparelho.
 ## Entrega e teste no aparelho
 
 O candidato v6 adiciona um workaround somente para o editor e o Project Manager:
-ele mantém o padding de safe area consistente desde a primeira layout e força uma
-nova superfície ao mudar de orientação, restaurando o tamanho pelo layout em
-seguida. O renderer e o comportamento dos jogos exportados não são alterados. O
-APK ainda precisa ser compilado e validado visualmente no Moto g 34; não deve ser
-apresentado como correção confirmada antes desse teste.
+ele força uma nova superfície ao mudar de orientação, restaurando o tamanho pelo
+layout em seguida, e registra as dimensões recebidas pelo renderer. O comportamento
+de edge-to-edge/insets não foi alterado. O renderer e os jogos exportados não são
+modificados. O plugin CoreSix também cria recursivamente o diretório do índice do
+PocketPy no editor principal antes de o addon gravar `scripts.pyi`, sem substituir
+o addon existente no projeto. O APK ainda precisa ser compilado e validado
+visualmente no Moto g 34; não deve ser apresentado como correção confirmada antes
+desse teste.
 
 O APK v4 está publicado na release `core-six-android-editor-v4`, gerada pela run
 `52198894770` (concluída com sucesso). O build verificou assinatura, arquitetura
