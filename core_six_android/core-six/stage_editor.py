@@ -8,6 +8,10 @@ from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 PLUGIN_SOURCE = REPOSITORY_ROOT / "core_six_android" / "core-six" / "CoreSixPlugin.java"
+DIAGNOSTIC_SOURCES = (
+    REPOSITORY_ROOT / "core_six_android" / "core-six" / "DiagnosticConsole.java",
+    REPOSITORY_ROOT / "core_six_android" / "core-six" / "DiagnosticLogRecorder.java",
+)
 CONFIG_SOURCE = REPOSITORY_ROOT / "core_six_android" / "core-six" / "configs"
 MANIFEST_ENTRY = (
     '        <meta-data\n'
@@ -51,6 +55,8 @@ def main() -> None:
     asset_libraries_dir.mkdir(parents=True, exist_ok=True)
 
     shutil.copy2(PLUGIN_SOURCE, java_dir / PLUGIN_SOURCE.name)
+    for source in DIAGNOSTIC_SOURCES:
+        shutil.copy2(source, java_dir / source.name)
 
     # These directories are owned by CoreSix. Remove files left by an older
     # staging run so a removed runtime cannot survive in a rebuilt editor APK.

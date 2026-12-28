@@ -214,14 +214,14 @@ def patch_editor_renderer(root: Path) -> None:
 
 
 def patch_editor_version(root: Path) -> None:
-    """Make the CoreSix v4 APK newer than the v3 build of Godot 4.7.2."""
+    """Make the CoreSix v5 APK newer than earlier custom editor builds."""
     gradle = root / "platform/android/java/editor/build.gradle"
     replace_once(
         gradle,
         "    return (libraryVersionCode * editorBuildNumberOffset) + getEditorBuildNumber()\n",
         """    // The v3 APK uses the stock Godot 4.7.2 version code. Keep CoreSix
-    // releases monotonic so Android can install v4 as an update.
-    return (libraryVersionCode * editorBuildNumberOffset) + getEditorBuildNumber() + 4
+    // releases monotonic so Android can install v5 as an update.
+    return (libraryVersionCode * editorBuildNumberOffset) + getEditorBuildNumber() + 5
 """,
     )
 
@@ -240,6 +240,34 @@ def patch_orientation(root: Path) -> None:
         activity,
         "\t\t\trequestedOrientation = ActivityInfo.SCREEN_ORIENTATION_USER\n",
         "\t\t\trequestedOrientation = ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE\n\t\t\tchangingOrientationAllowed = false\n",
+    )
+
+
+def patch_diagnostic_console(root: Path) -> None:
+    """Attach the self-contained diagnostic terminal to editor activities only."""
+    activity = root / "platform/android/java/editor/src/main/java/org/godotengine/editor/BaseGodotEditor.kt"
+    replace_once(
+        activity,
+        "\tprivate var activeWorkspace: String? = null\n",
+        "\tprivate var activeWorkspace: String? = null\n\n"
+        "\t// The terminal is editor-only and owns its recorder independently of panel visibility.\n"
+        "\tprivate var diagnosticConsole: DiagnosticConsole? = null\n",
+    )
+    replace_once(
+        activity,
+        "\t\tsuper.onCreate(savedInstanceState)\n",
+        "\t\tsuper.onCreate(savedInstanceState)\n\n"
+        "\t\tif (editorWindowInfo == EDITOR_MAIN_INFO) {\n"
+        "\t\t\tdiagnosticConsole = DiagnosticConsole(this)\n"
+        "\t\t\tdiagnosticConsole?.start()\n"
+        "\t\t}\n",
+    )
+    replace_once(
+        activity,
+        "\t\tgradleBuildProvider.buildEnvDisconnect()\n",
+        "\t\tdiagnosticConsole?.close()\n"
+        "\t\tdiagnosticConsole = null\n"
+        "\t\tgradleBuildProvider.buildEnvDisconnect()\n",
     )
 
 
@@ -322,6 +350,7 @@ def main() -> None:
     patch_editor_renderer(root)
     patch_editor_version(root)
     patch_orientation(root)
+    patch_diagnostic_console(root)
     patch_project_manager(root)
     patch_project_dialog(root)
     write_project_files_header(root)

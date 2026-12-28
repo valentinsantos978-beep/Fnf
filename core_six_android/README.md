@@ -3,7 +3,7 @@
 Este diretório contém a implementação do editor Android personalizado baseado na
 tag oficial **Godot 4.7.2-stable**. O workflow
 `.github/workflows/godot-android-custom-editor.yml` está configurado para compilar
-o editor e publicar `Godot-core-six-android-editor-v4.apk`.
+o editor e publicar `Godot-core-six-android-editor-v5.apk`.
 
 ## Escopo das linguagens
 
@@ -33,6 +33,23 @@ apenas para a interface do editor. Novos projetos recebem `main.gd`, `main.tscn`
 exportados continua seguindo as configurações deles. O painel adicional de ações
 touch começa desligado e pode ser reativado nas configurações do editor.
 
+## Console de diagnóstico no editor
+
+A versão v5 adiciona um terminal dentro do editor Android e do Project Manager.
+Ele grava continuamente as mensagens acessíveis do `logcat` do **UID do próprio
+aplicativo**, incluindo os processos do editor e as mensagens nativas do Godot,
+sem pedir `READ_LOGS`. O painel permite minimizar
+para uma bolinha arrastável sem pausar a gravação, copiar o console completo e
+compartilhar o arquivo pelo Android. O arquivo fica em
+`filesDir/diagnostics/editor-console.log` e é acrescentado entre aberturas do editor.
+
+O escopo é importante: em um APK comum, o Android limita essa leitura ao UID do
+próprio aplicativo. Logs de outros aplicativos ou o logcat geral do aparelho ainda
+exigem ADB, root ou Shizuku. O console não solicita esses
+privilégios e não usa overlay de sistema. Para diagnóstico do esticamento da Cena
+e do Editor de script, reproduza o problema com o console aberto ou minimizado e
+envie o arquivo completo pelo botão **Enviar arquivo**.
+
 ## Carregamento das extensões
 
 O plugin extrai as bibliotecas para o armazenamento interno do aplicativo e gera
@@ -52,7 +69,8 @@ permitir atualização pelo Android. O APK v3 permanece como histórico; a run v
 `52173980735` é histórico do editor Godot 4.8. A instalação e o teste visual no
 dispositivo continuam pendentes.
 
-Para testar o v4, instale-o em um dispositivo Android arm64 e verifique:
+O APK v5 ainda precisa ser compilado e validado no aparelho. Para testar a versão
+v5, instale-a em um dispositivo Android arm64 e verifique:
 
 1. abertura de um projeto existente com o celular deitado de lado, conferindo
    se a interface não está mais esticada verticalmente e se os paineis cabem;
@@ -64,6 +82,10 @@ Para testar o v4, instale-o em um dispositivo Android arm64 e verifique:
 6. distinção entre os arquivos `.lua` didáticos do SimpleScript e os scripts
    nativos do lua-gdextension;
 7. conferência de que o `rendering/renderer/rendering_method` do projeto
-   existente e o renderer do jogo exportado não foram sobrescritos.
+   existente e o renderer do jogo exportado não foram sobrescritos;
+8. abertura do console, minimização para a bolinha e retorno ao painel, conferindo
+   se linhas novas continuaram chegando enquanto o painel estava minimizado;
+9. cópia integral do console e compartilhamento do arquivo completo, sem ADB.
 
-Em caso de problema, envie o modelo do aparelho e a mensagem relevante do logcat.
+Em caso de problema, envie o modelo do aparelho e o arquivo gerado pelo console.
+O v4 permanece disponível como histórico na release `core-six-android-editor-v4`.

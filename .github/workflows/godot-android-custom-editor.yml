@@ -160,7 +160,7 @@ jobs:
         run: |
           cd "$GODOT_SOURCE"
           export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-17-temurin}"
-          # Keep the pinned stable version and make the CoreSix v4 versionCode deterministic.
+          # Keep the pinned stable version and make the CoreSix v5 versionCode deterministic.
           unset GODOT_VERSION_STATUS
           scons platform=android arch=arm64 production=yes target=editor swappy=yes \
             generate_apk=yes -j2 2>&1 | tee build-custom-editor.log
@@ -187,8 +187,8 @@ jobs:
           "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --verbose "$APK"
           "$ANDROID_HOME/build-tools/36.1.0/aapt" dump badging "$APK" | sed -n '1,8p'
           VERSION_CODE="$("$ANDROID_HOME/build-tools/36.1.0/aapt" dump badging "$APK" | grep -o "versionCode='[0-9]*'" | head -n 1 | cut -d "'" -f 2)"
-          test "$VERSION_CODE" = "40702504"
-          echo "Verified CoreSix v4 versionCode=$VERSION_CODE"
+          test "$VERSION_CODE" = "40702505"
+          echo "Verified CoreSix v5 versionCode=$VERSION_CODE"
           "$ANDROID_HOME/build-tools/36.1.0/aapt" dump xmltree "$APK" AndroidManifest.xml | grep -A 3 -B 1 'org.godotengine.plugin.v2.CoreSix'
           for entry in \
             assets/core_six/lua.gdextension \
@@ -227,13 +227,13 @@ jobs:
           sha256sum "$APK"
           stat -c '%s bytes' "$APK"
           mkdir -p build
-          cp "$APK" build/Godot-core-six-android-editor-v4.apk
+          cp "$APK" build/Godot-core-six-android-editor-v5.apk
 
       - name: Upload custom editor APK
         uses: actions/upload-artifact@v6
         with:
-          name: godot-core-six-android-editor-v4
-          path: build/Godot-core-six-android-editor-v4.apk
+          name: godot-core-six-android-editor-v5
+          path: build/Godot-core-six-android-editor-v5.apk
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
@@ -243,13 +243,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="core-six-android-editor-v4"
-          apk="build/Godot-core-six-android-editor-v4.apk"
+          tag="core-six-android-editor-v5"
+          apk="build/Godot-core-six-android-editor-v5.apk"
           if gh release view "$tag" > /dev/null 2>&1; then
             gh release upload "$tag" "$apk" --clobber
           else
             gh release create "$tag" "$apk" \
-              --title "Godot 4.7.2 CoreSix Android editor v4" \
-              --notes "Godot 4.7.2 Android editor with a bounded 100%-or-smaller phone editor scale, landscape layout, Compatibility editor renderer, quick GDScript project creation, and an embedded language guide. Exported projects keep their own renderer. Lua/Python runtimes are bundled for arm64; visual validation on a phone is still required. JavaScript/TypeScript native runtime is not included because Libram requires Godot 4.8+."
+              --title "Godot 4.7.2 CoreSix Android editor v5" \
+              --notes "Godot 4.7.2 Android editor with a bounded 100%-or-smaller phone editor scale, landscape layout, Compatibility editor renderer, quick GDScript project creation, an embedded language guide, and an in-editor diagnostic console with continuous process-log recording, a minimize bubble, full copy, and file sharing. The console reads logs accessible to this app UID without ADB/root/Shizuku; logs from other apps and whole-device logcat still require those privileges. Exported projects keep their own renderer. Lua/Python runtimes are bundled for arm64; visual and device validation are still required. JavaScript/TypeScript native runtime is not included because Libram requires Godot 4.8+."
           fi
           gh release view "$tag"
