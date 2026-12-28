@@ -2,12 +2,6 @@ name: Godot Android Custom Editor
 
 on:
   workflow_dispatch:
-    inputs:
-      pocketpy_diagnostic:
-        description: Inspect the pinned PocketPy Android artifacts without building the editor
-        required: false
-        default: false
-        type: boolean
 
 permissions:
   contents: write
@@ -15,7 +9,6 @@ permissions:
 
 jobs:
   build-custom-editor:
-    if: ${{ !inputs.pocketpy_diagnostic }}
     name: Build Godot Android editor from source
     runs-on: ubuntu-22.04
     timeout-minutes: 300
@@ -89,6 +82,13 @@ jobs:
             echo "PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           } >> "$GITHUB_ENV"
 
+      - name: Install AArch64 binutils
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq binutils-aarch64-linux-gnu
+          command -v aarch64-linux-gnu-nm
+          command -v aarch64-linux-gnu-readelf
+
       - name: Build PocketPy Android runtime
         run: bash core_six_android/core-six/build_pocketpy.sh "$RUNNER_TEMP/core-six-payload"
 
@@ -127,9 +127,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 core_six_android/core-six/stage_editor.py "$GODOT_SOURCE" "$RUNNER_TEMP/core-six-payload"
-          LLVM_BIN="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          READELF="$LLVM_BIN/llvm-readelf"
-          NM="$LLVM_BIN/llvm-nm"
+          READELF="aarch64-linux-gnu-readelf"
+          NM="aarch64-linux-gnu-nm"
           for library in "$GODOT_SOURCE/platform/android/java/editor/src/main/assets/core_six/libs/"*.so; do
             "$READELF" -h "$library" | grep -q 'AArch64'
             case "${library##*/}" in
@@ -137,13 +136,11 @@ jobs:
               *godot-pocketpy*) symbol=godot_pocketpy_library_init ;;
               *) echo "Unknown CoreSix library: $library" >&2; exit 1 ;;
             esac
-            sha256sum "$library"
-            echo "Dynamic entry/init symbols for ${library##*/}:"
-            "$NM" -D --defined-only "$library" | grep -E 'entry|init|pocketpy' || true
             if "$NM" -D --defined-only "$library" | grep -Eq "[[:space:]]${symbol}$"; then
               echo "::notice title=CoreSix runtime::${library##*/} exports $symbol"
             else
               echo "::error title=CoreSix symbol::${library##*/} does not export $symbol"
+              "$NM" -D --defined-only "$library" | grep -E 'entry|init' || true
               exit 1
             fi
             "$READELF" -d "$library" | grep '(NEEDED)' || true
@@ -196,7 +193,6 @@ jobs:
             assets/core_six/libs/libgodot-pocketpy.android.template_release.arm64.so; do
             unzip -Z1 "$APK" | grep -Fqx "$entry"
           done
-          LLVM_BIN="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
           for entry in \
             assets/core_six/libs/libluagdextension.android.template_debug.arm64.so \
             assets/core_six/libs/libgodot-pocketpy.android.template_release.arm64.so; do
@@ -206,8 +202,8 @@ jobs:
               *luagdextension*) symbol=luagdextension_entrypoint ;;
               *godot-pocketpy*) symbol=godot_pocketpy_library_init ;;
             esac
-            "$LLVM_BIN/llvm-readelf" -h "$extracted" | grep -q 'AArch64'
-            if "$LLVM_BIN/llvm-nm" -D --defined-only "$extracted" | grep -Eq "[[:space:]]${symbol}$"; then
+            aarch64-linux-gnu-readelf -h "$extracted" | grep -q 'AArch64'
+            if aarch64-linux-gnu-nm -D --defined-only "$extracted" | grep -Eq "[[:space:]]${symbol}$"; then
               echo "::notice title=APK CoreSix symbol::${entry##*/} exports $symbol"
             else
               echo "::error title=APK CoreSix symbol::${entry##*/} does not export $symbol"
@@ -220,8 +216,8 @@ jobs:
             assets/core_six/libs/libluagdextension.android.template_release.arm64.so; do
             extracted="$RUNNER_TEMP/apk-$(basename "$entry")"
             unzip -p "$APK" "$entry" > "$extracted"
-            "$LLVM_BIN/llvm-readelf" -h "$extracted" | grep -q 'AArch64'
-            "$LLVM_BIN/llvm-nm" -D --defined-only "$extracted" | grep -Eq '[[:space:]]luagdextension_entrypoint$'
+            aarch64-linux-gnu-readelf -h "$extracted" | grep -q 'AArch64'
+            aarch64-linux-gnu-nm -D --defined-only "$extracted" | grep -Eq '[[:space:]]luagdextension_entrypoint$'
           done
           sha256sum "$APK"
           stat -c '%s bytes' "$APK"
@@ -252,95 +248,3 @@ jobs:
               --notes "Godot 4.7.2 Android editor with bounded touch layout, landscape script mode, quick GDScript project creation, and an embedded language guide. Lua/Python runtimes are bundled for arm64; device validation is still required. JavaScript/TypeScript native runtime is not included because Libram requires Godot 4.8+."
           fi
           gh release view "$tag"
-
-  inspect-pocketpy:
-    if: ${{ inputs.pocketpy_diagnostic }}
-    name: Inspect pinned PocketPy Android artifacts
-    runs-on: ubuntu-22.04
-    steps:
-      - name: Install AArch64 binutils
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq binutils-aarch64-linux-gnu llvm
-
-      - name: Install Android NDK for symbol inspection
-        run: |
-          set -euo pipefail
-          export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
-          export ANDROID_SDK_ROOT="$ANDROID_HOME"
-          mkdir -p "$ANDROID_HOME/cmdline-tools" "$RUNNER_TEMP/android-cli"
-          curl -fL --retry 3 \
-            -o "$RUNNER_TEMP/android-commandline-tools.zip" \
-            "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
-          unzip -q "$RUNNER_TEMP/android-commandline-tools.zip" -d "$RUNNER_TEMP/android-cli"
-          mv "$RUNNER_TEMP/android-cli/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-          set +o pipefail
-          yes | sdkmanager --licenses
-          set -o pipefail
-          sdkmanager "ndk;29.0.14206865"
-          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
-
-      - name: Inspect immutable artifacts
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          inspect_artifact() {
-            local id="$1"
-            local digest="$2"
-            local label="$3"
-            local dir="/tmp/fnf-pocketpy-$label"
-            rm -rf "$dir"
-            mkdir -p "$dir"
-            gh api "repos/spelltide-games/godot-pocketpy/actions/artifacts/$id/zip" > "$dir/payload.zip"
-            echo "$digest  $dir/payload.zip" | sha256sum -c -
-            unzip -q "$dir/payload.zip" -d "$dir/extracted"
-            local so
-            so=$(find "$dir/extracted" -type f -name 'libgodot-pocketpy.android.template_release.arm64.so' -print -quit)
-            if [ -z "$so" ]; then
-              echo "::error title=PocketPy $label::library not found"
-              return 1
-            fi
-            echo "Artifact $label library: $so"
-            sha256sum "$so"
-            aarch64-linux-gnu-readelf -h "$so" | grep -E 'Class:|Data:|Machine:|Type:'
-            echo "Artifact $label dynamic symbols:"
-            aarch64-linux-gnu-readelf --dyn-syms --wide "$so" | grep -E 'entry|init|pocketpy' || true
-            local symbols
-            symbols=$(aarch64-linux-gnu-nm -D --defined-only "$so" 2>&1 | grep -F 'godot_pocketpy_library_init' | tr '\n' ' ' | cut -c1-3500 || true)
-            echo "::notice title=PocketPy $label symbols::${symbols:-no matching dynamic symbols}"
-            local llvm_nm llvm_output llvm_status
-            llvm_nm=$(command -v llvm-nm || command -v llvm-nm-14 || true)
-            if [ -n "$llvm_nm" ]; then
-              set +e
-              llvm_output=$("$llvm_nm" -D --defined-only "$so" 2>&1)
-              llvm_status=$?
-              set -e
-              echo "llvm-nm=$llvm_nm status=$llvm_status"
-              echo "$llvm_output" | grep -F 'godot_pocketpy_library_init' || true
-              echo "::notice title=PocketPy $label llvm-nm status::$llvm_status; $(printf '%s' "$llvm_output" | grep -F 'godot_pocketpy_library_init' | tr '\n' ' ' | cut -c1-1500)"
-              if [ "$llvm_status" -ne 0 ]; then
-                echo "::notice title=PocketPy $label llvm-nm diagnostic::$(printf '%s' "$llvm_output" | head -c 1500 | tr '\n' ' ')"
-              fi
-            else
-              echo "::notice title=PocketPy $label llvm-nm::not installed"
-            fi
-            local ndk_bin ndk_nm ndk_output ndk_status ndk_readelf_output
-            ndk_bin="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
-            ndk_nm="$ndk_bin/llvm-nm"
-            set +e
-            ndk_output=$("$ndk_nm" -D --defined-only "$so" 2>&1)
-            ndk_status=$?
-            set -e
-            echo "NDK llvm-nm status=$ndk_status"
-            echo "$ndk_output" | grep -F 'godot_pocketpy_library_init' || true
-            echo "::notice title=PocketPy $label NDK nm status::$ndk_status; $(printf '%s' "$ndk_output" | grep -F 'godot_pocketpy_library_init' | tr '\n' ' ' | cut -c1-1500)"
-            if [ "$ndk_status" -ne 0 ]; then
-              echo "::notice title=PocketPy $label NDK nm diagnostic::$(printf '%s' "$ndk_output" | head -c 1500 | tr '\n' ' ')"
-            fi
-            ndk_readelf_output=$("$ndk_bin/llvm-readelf" --dyn-syms --wide "$so" 2>&1 || true)
-            echo "::notice title=PocketPy $label NDK readelf::$({ printf '%s' "$ndk_readelf_output" | grep -F 'godot_pocketpy_library_init' || true; } | tr '\n' ' ' | cut -c1-1500)"
-          }
-          inspect_artifact 11265018154 a6eabcf937595d4970d360cb959c74961ccaabe49c1914afbf48d47fc17bb5b9 android
-          inspect_artifact 11265043209 10d301e3da32e9b109e1b7c8e3c38464c7e6ab912b5e3402da2eecd6b077953f merged

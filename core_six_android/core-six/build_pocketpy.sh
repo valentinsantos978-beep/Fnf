@@ -31,30 +31,10 @@ test "$(git -C "$SOURCE_DIR" rev-parse HEAD)" = "$POCKETPY_COMMIT"
 test "$(git -C "$SOURCE_DIR/godot-cpp" rev-parse HEAD)" = "$GODOT_CPP_COMMIT"
 test "$(git -C "$SOURCE_DIR/pocketpy" rev-parse HEAD)" = "$POCKETPY_SUBMODULE_COMMIT"
 
-# godot-cpp defaults to hidden visibility. Keep the GDExtension entry point
-# explicitly visible even when a different CMake/toolchain combination is used.
-python3 - "$SOURCE_DIR/src/register_types.cpp" <<'PY'
-from pathlib import Path
-import sys
-
-path = Path(sys.argv[1])
-text = path.read_text(encoding="utf-8")
-original = "GDExtensionBool GDE_EXPORT godot_pocketpy_library_init"
-exported = 'GDExtensionBool __attribute__((visibility("default"), used)) godot_pocketpy_library_init'
-if original in text:
-    text = text.replace(original, exported, 1)
-elif exported not in text:
-    raise SystemExit("Could not locate the PocketPy GDExtension entry point")
-path.write_text(text, encoding="utf-8")
-PY
-
 (
   cd "$SOURCE_DIR"
   export ANDROID_NDK_HOME="$NDK"
   export CMAKE_BUILD_PARALLEL_LEVEL="${CMAKE_BUILD_PARALLEL_LEVEL:-2}"
-  # A clean configure is intentional: this is a disposable CI/source payload.
-  rm -rf "$SOURCE_DIR/build"
-  export CXXFLAGS="${CXXFLAGS:-} -fvisibility=default"
   python3 -m stubgen
   python3 build.py --config Release --platform android
 )
