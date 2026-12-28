@@ -45,13 +45,12 @@ estáticas não substituem um teste interativo no aparelho.
 
 ## Entrega e teste no aparelho
 
-O workflow está configurado para publicar o APK v4 na release
-`core-six-android-editor-v4` depois de verificar assinatura, arquitetura e
-símbolos. O v4 usa `versionCode` `40702504`, maior que o valor padrão do v3,
-para permitir atualização pelo Android. O APK v3 permanece como histórico; a run
-v2 `52173980735` é histórico do editor Godot 4.8. A instalação e o teste
-interativo no dispositivo continuam pendentes até que o novo APK seja gerado e
-instalado.
+O APK v4 está publicado na release `core-six-android-editor-v4`, gerada pela run
+`52198894770` (concluída com sucesso). O build verificou assinatura, arquitetura
+arm64, símbolos e `versionCode` `40702504`, maior que o valor padrão do v3, para
+permitir atualização pelo Android. O APK v3 permanece como histórico; a run v2
+`52173980735` é histórico do editor Godot 4.8. A instalação e o teste visual no
+dispositivo continuam pendentes.
 
 Para testar o v4, instale-o em um dispositivo Android arm64 e verifique:
 
